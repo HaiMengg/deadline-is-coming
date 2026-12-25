@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Deadline is coming</title>
+<meta name="claude:search" content="Game màn hình dọc về chị shipper chạy trên con phố cuộn dọc, né chướng ngại, chọn đường ở ngã rẽ, nghe điện thoại khách để lấy manh mối, thoát chú công an bằng cách chọn đúng đồ vật và giao đúng món cho đúng người trước khi hết giờ, né cả xe bất ngờ lao lên từ phía sau. Mỗi màn mở đầu bằng app giao hàng trên điện thoại. Có ca mỗi ngày, chuỗi ngày đi làm, sổ khách quen, kết cục bi hài và tiệm đồ. Kiểu delivery runner, puzzle chọn đường, job simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--road:#22252b;--sun:#ffc928;--red:#e5392b;--ink:#1c1d21;--mute:#6b6f78;--blue:#3c4890}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--sun);color:#fff;font:16px/1.45 "Be Vietnam Pro",system-ui,sans-serif;overflow:hidden;display:flex;justify-content:center;align-items:center}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;margin:0}
+#app{position:relative;width:100%;max-width:440px;height:100dvh;max-height:940px;background:var(--road);display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+@media(min-width:600px){#app{border-radius:28px;height:calc(100dvh - 32px);box-shadow:0 30px 60px rgba(0,0,0,.35),0 0 0 10px #111}}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.04)}}
+
+/* HUD */
+#hud{display:flex;align-items:center;gap:10px;padding:10px 12px 6px}
+#hud .lv{flex:1;font-size:12px;color:#c9ccd3;line-height:1.2}
+#hud .lv b{display:block;color:#fff;font:800 17px/1.1 "Baloo 2";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clock{font:800 32px/1 "Baloo 2";color:var(--sun);font-variant-numeric:tabular-nums}
+.ib{width:44px;height:44px;border-radius:14px;background:#33373f;display:grid;place-items:center;flex:none}
+.ib svg{width:22px;height:22px}
+#chips{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto}
+.chip{flex:1 0 30%;background:#fff;color:var(--ink);border-radius:12px;padding:6px 9px;font-size:12px;line-height:1.25;border-left:5px solid var(--sun)}
+.chip b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip span{display:block;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip em{font-style:normal;font-weight:700}
+.chip.hot{border-left-color:var(--red)}.chip.hot em{color:var(--red)}
+.chip.done{opacity:.5;border-left-color:#2e9e4f}
+#wrap{flex:1;position:relative;overflow:hidden;touch-action:none}
+canvas{display:block;touch-action:none}
+#doom{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--red);color:#fff;border-radius:99px;padding:10px 16px;font-weight:700;font-size:14px;display:none;box-shadow:0 6px 0 #8f1d13;white-space:nowrap;z-index:2}
+#doom.on{display:block;animation:pop .6s infinite alternate}
+#ctrl{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.3fr;gap:8px;padding:10px 12px 12px}
+#ctrl button{min-height:58px;border-radius:16px;font-weight:700;font-size:13px;line-height:1.15}
+#ctrl .dir{background:var(--sun);color:var(--ink);font-size:26px;box-shadow:0 5px 0 #b58a00}
+#ctrl .dir:active{transform:translateY(4px);box-shadow:0 1px 0 #b58a00}
+#ctrl .tool{background:#33373f}
+#ctrl small{display:block;font-weight:400;color:#b8bcc5;font-size:11px}
+
+/* Phone (delivery app) */
+#phone{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:rgba(10,11,13,.55)}
+#phone.on{display:flex}
+.ph{width:min(90%,350px);height:min(90%,690px);background:#0d0d0f;border-radius:42px;padding:11px;box-shadow:0 30px 60px rgba(0,0,0,.5),inset 0 0 0 2px #333;transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+#phone.out .ph{transform:translateY(120%)}
+.scr{background:#f4f2ec;border-radius:32px;height:100%;overflow:hidden;display:flex;flex-direction:column;color:var(--ink);position:relative}
+.sbar{display:flex;justify-content:space-between;align-items:center;padding:10px 22px 4px;font-size:13px;font-weight:700}
+.sbar i{width:90px;height:22px;background:#0d0d0f;border-radius:99px;display:block}
+.ahead{background:var(--red);color:#fff;padding:10px 16px 12px}
+.ahead h3{font-size:24px}
+.ahead small{opacity:.85}
+.tabs{display:flex;gap:6px;padding:10px 12px 0}
+.tabs button{flex:1;min-height:40px;border-radius:12px;background:#e6e2d8;font-weight:700;font-size:13px;color:var(--ink)}
+.tabs button.on{background:var(--ink);color:#fff}
+.feed{flex:1;overflow-y:auto;padding:10px 12px}
+.oc{background:#fff;border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:0 2px 0 rgba(0,0,0,.06);display:grid;grid-template-columns:56px 1fr;gap:10px;animation:pop .4s}
+.oc svg{width:56px;height:70px}
+.oc b{font:800 17px/1.15 "Baloo 2"}
+.oc p{margin:2px 0;font-size:13px;line-height:1.35}
+.oc .dl{font-weight:700;color:var(--red)}
+.oc .old{text-decoration:line-through;color:var(--mute)}
+.oc .new{background:#fff3c4;font-weight:700}
+.oc.done{opacity:.5}
+.senior{background:#e7f0ff;border-radius:16px;padding:10px 12px;font-size:13px;margin-bottom:10px}
+.senior b{display:block;font-size:12px;color:#2f6fd6}
+.note{background:#fff;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:8px;border-left:4px solid var(--sun)}
+.pbtn{margin:8px 12px 14px;min-height:54px;border-radius:18px;background:var(--red);color:#fff;font-weight:700;font-size:17px}
+
+/* Sheets */
+.sheet{position:absolute;inset:0;background:rgba(10,11,13,.45);display:none;align-items:flex-end;z-index:5}
+.sheet.on{display:flex}
+.panel{background:#fff;color:var(--ink);width:100%;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88%;overflow-y:auto;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.panel h2{font-size:28px}
+.panel p{margin:8px 0}
+.btn{display:block;width:100%;min-height:52px;border-radius:16px;font-weight:700;font-size:16px;background:var(--red);color:#fff;margin-top:10px;padding:8px 14px;text-align:center}
+.btn.alt{background:#eceae4;color:var(--ink)}
+.row{display:flex;gap:8px}.row .btn{flex:1}
+.opt{display:block;width:100%;text-align:left;background:#f4f2ec;color:var(--ink);border-radius:16px;padding:12px 14px;margin-top:8px;min-height:56px;border:2px solid transparent}
+.opt b{display:block;font:800 18px/1.15 "Baloo 2"}
+.opt small{color:var(--mute);font-size:13px}
+.opt:active{border-color:var(--ink)}
+.call{display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px}
+.call svg{width:52px;height:64px;flex:none;background:#f4f2ec;border-radius:14px}
+.bub{background:#f4f2ec;border-radius:4px 16px 16px 16px;padding:10px 12px;font-size:15px}
+.bub b{display:block;font-size:13px;color:var(--red)}
+.me{background:var(--ink);color:#fff;border-radius:16px 4px 16px 16px;padding:10px 12px;margin:8px 0 0 40px;font-size:15px}
+.timer{height:8px;background:#eceae4;border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.timer i{display:block;height:100%;background:var(--red);width:100%;transform-origin:left}
+.lesson{background:#fff3c4;border-radius:14px;padding:12px 14px;margin:12px 0;font-size:15px}
+.lesson b{display:block;font:800 17px "Baloo 2";color:#8a5a00}
+.quote{font-style:italic;color:var(--mute)}
+.fate{position:relative;border:2px dashed var(--ink);border-radius:16px;padding:14px;margin:14px 0 10px;background:#f7f3ff}
+.fate b{display:block;font:800 22px/1.1 "Baloo 2";margin-bottom:4px}
+.stamp{position:absolute;top:-12px;right:10px;background:var(--red);color:#fff;font:800 12px "Baloo 2";padding:2px 10px;border-radius:8px;transform:rotate(4deg)}
+.people{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.person{background:#f4f2ec;border-radius:14px;padding:4px;border:3px solid transparent}
+.person svg{width:100%;height:auto;display:block}
+.person.ring{border-color:#2e9e4f;background:#e6f6ea;animation:pop .5s infinite alternate}
+.stars{font:800 40px "Baloo 2";color:var(--sun);letter-spacing:4px;-webkit-text-stroke:1px #b58a00}
+.stars .off{color:#e2e0da;-webkit-text-stroke:0}
+
+/* Home & meta */
+.screen{position:absolute;inset:0;background:var(--road);display:none;flex-direction:column;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top)) 18px 24px}
+.screen.on{display:flex}
+#home h1{font-size:50px;color:var(--sun);margin-top:6px}
+#home .sub{color:#c9ccd3;margin:6px 0 0}
+#heroArt{width:100%;height:auto;margin:6px 0 4px}
+.menu{display:grid;gap:10px;margin-top:auto}
+.mbtn{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;color:var(--ink);border-radius:18px;padding:12px 14px;min-height:64px}
+.mbtn b{font:800 20px "Baloo 2";display:block}
+.mbtn small{color:var(--mute);font-size:13px}
+.mbtn .tag{margin-left:auto;background:var(--sun);border-radius:99px;padding:4px 10px;font-weight:700;font-size:13px;white-space:nowrap}
+.mbtn.main{background:var(--red);color:#fff}.mbtn.main small{color:#ffd9d4}.mbtn.main .tag{background:#fff;color:var(--red)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:#c9ccd3}
+.top b{color:var(--sun)}
+.cal{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:12px 0}
+.cal i{aspect-ratio:1;border-radius:6px;background:#eceae4;display:grid;place-items:center;font:600 11px "Be Vietnam Pro";font-style:normal;color:var(--mute)}
+.cal i.on{background:var(--red);color:#fff}
+.cal i.gift{outline:2px dashed var(--sun);outline-offset:-2px}
+.list{display:grid;gap:8px;margin:12px 0}
+.item{display:flex;gap:12px;align-items:center;background:#f4f2ec;border-radius:16px;padding:10px 12px;text-align:left;color:var(--ink);min-height:56px;width:100%}
+.item svg{width:48px;height:60px;flex:none}
+.item b{display:block}
+.item small{color:var(--mute)}
+.item .tag{margin-left:auto;font-weight:700;white-space:nowrap}
+.item.lock{opacity:.5}
+.sw{width:40px;height:40px;border-radius:12px;flex:none}
+.fates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.fates div{background:#f7f3ff;border-radius:14px;padding:10px;font-size:12px;line-height:1.3}
+.fates div b{display:block;font:800 15px/1.1 "Baloo 2";margin-bottom:2px}
+.fates .lock{background:#eceae4;color:var(--mute)}
+#toast{position:absolute;left:50%;top:120px;transform:translate(-50%,-20px);background:#fff;color:var(--ink);padding:10px 16px;border-radius:14px;font-weight:600;font-size:14px;opacity:0;transition:.25s;z-index:9;pointer-events:none;max-width:86%;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="home" class="screen on">
+    <div class="top"><span id="rank">Shipper tập sự</span><span>Tip: <b id="tipH">0</b>đ</span></div>
+    <h1>Deadline is coming</h1>
+    <p class="sub">Chị Tư đi giao hàng. Hạn giờ không chờ ai, xe phía sau cũng vậy.</p>
+    <svg id="heroArt" viewBox="0 0 400 200" aria-hidden="true">
+      <rect x="0" y="0" width="400" height="200" fill="#3c4890"/>
+      <g fill="#4f5eae"><rect x="96" y="0" width="64" height="62" rx="6"/><rect x="168" y="0" width="64" height="62" rx="6"/><rect x="240" y="0" width="64" height="62" rx="6"/><rect x="96" y="70" width="64" height="62" rx="6"/><rect x="168" y="70" width="64" height="62" rx="6"/><rect x="240" y="70" width="64" height="62" rx="6"/><rect x="96" y="140" width="64" height="62" rx="6"/><rect x="168" y="140" width="64" height="62" rx="6"/><rect x="240" y="140" width="64" height="62" rx="6"/></g>
+      <rect x="0" y="0" width="84" height="200" fill="#d9644a"/><rect x="316" y="0" width="84" height="200" fill="#5a82b4"/>
+      <defs><pattern id="sp" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="12" fill="#e5392b"/></pattern><pattern id="sp2" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="12" fill="#2e9e4f"/></pattern></defs>
+      <rect x="60" y="0" width="24" height="200" fill="url(#sp)"/><rect x="316" y="0" width="24" height="200" fill="#eaf6e4"/><rect x="316" y="0" width="24" height="200" fill="url(#sp2)"/>
+      <circle cx="30" cy="40" r="16" fill="#c9ced6"/><circle cx="360" cy="150" r="16" fill="#c9ced6"/>
+      <g transform="translate(200 96)">
+        <rect x="-8" y="30" width="16" height="30" rx="6" fill="#1b1b1b"/>
+        <rect x="-24" y="8" width="48" height="34" rx="14" fill="#e5392b"/>
+        <rect x="-44" y="-22" width="88" height="6" fill="#222"/><circle cx="-46" cy="-28" r="7" fill="#333"/><circle cx="46" cy="-28" r="7" fill="#333"/>
+        <rect x="-26" y="-18" width="52" height="34" rx="14" fill="#e5392b"/>
+        <rect x="-30" y="-4" width="60" height="40" rx="6" fill="#ffc928" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+        <text x="0" y="24" font-family="Baloo 2" font-weight="800" font-size="20" text-anchor="middle" fill="#1c1d21">GL</text>
+        <circle cx="0" cy="-36" r="22" fill="#e5392b"/><rect x="-4" y="-58" width="8" height="40" fill="rgba(255,255,255,.55)"/>
+      </g>
+      <g transform="translate(200 178)"><ellipse cx="4" cy="8" rx="30" ry="46" fill="rgba(0,0,0,.25)"/><rect x="-27" y="-46" width="54" height="96" rx="14" fill="#f4f1ea"/><rect x="-20" y="-32" width="40" height="20" rx="5" fill="#9fc6e6"/><rect x="-20" y="22" width="40" height="16" rx="5" fill="#9fc6e6"/><circle cx="-18" cy="-42" r="5" fill="#fff6c2"/><circle cx="18" cy="-42" r="5" fill="#fff6c2"/></g>
+      <g transform="translate(200 128)"><path d="M0 -14 L13 8 L-13 8 Z" fill="#e5392b"/><text x="0" y="6" font-family="Baloo 2" font-weight="800" font-size="14" fill="#fff" text-anchor="middle">!</text></g>
+    </svg>
+    <div class="menu">
+      <button class="mbtn main" id="bPlay"><span><b id="playT">Bắt đầu đi giao</b><small id="playS">6 màn cốt truyện</small></span><span class="tag" id="playTag">Màn 1</span></button>
+      <button class="mbtn" id="bDaily"><span><b>Ca hôm nay</b><small id="dailyS">Mở sau màn 2</small></span><span class="tag" id="streakTag">0 ngày</span></button>
+      <div class="row">
+        <button class="mbtn" id="bLevels" style="flex:1"><span><b>Các màn</b><small id="starS">0/18 sao</small></span></button>
+        <button class="mbtn" id="bBook" style="flex:1"><span><b>Sổ tay</b><small id="bookS">0 khách</small></span></button>
+      </div>
+      <button class="mbtn" id="bShop"><span><b>Tiệm đồ</b><small>Cà phê, gọi khách, mũ áo mới</small></span><span class="tag" id="tipTag">0đ</span></button>
+    </div>
+  </section>
+
+  <section id="game" class="screen" style="padding:0">
+    <div id="hud">
+      <button class="ib" id="bHome" aria-label="Về nhà"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="lv"><span id="lvNo">Màn 1</span><b id="lvName">...</b></div>
+      <div id="clock">17:40</div>
+    </div>
+    <div id="chips"></div>
+    <div id="wrap"><canvas id="cv" aria-label="Con phố, chị shipper đang chạy lên"></canvas><button id="doom">Không kịp nữa rồi! Quay lại ngã rẽ</button></div>
+    <div id="ctrl">
+      <button class="dir" id="bL" aria-label="Sang trái">◀</button>
+      <button class="tool" id="bApp">App<small>Đơn · ghi chú</small></button>
+      <button class="tool" id="bCoffee">Cà phê<small id="coffeeN">−2 phút · 0</small></button>
+      <button class="dir" id="bR" aria-label="Sang phải">▶</button>
+    </div>
+  </section>
+
+  <div id="phone"><div class="ph"><div class="scr" id="scr"></div></div></div>
+  <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+  <div id="toast"></div>
+</div>
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
