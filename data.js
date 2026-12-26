@@ -8,7 +8,7 @@ window.DATA = {
   // gap: road units between obstacles (6.3 a second). ease: deadline compared with riding flat out.
   LEVELS: [
     { name: 'Đơn đầu đời', tip: 'Đường thẳng, vắng xe. Vật cản có số nhỏ hơn hoặc bằng số của bạn thì húc, lớn hơn thì né.', cust: 'curl', note: 'Đường vô nhà cô thẳng băng, vắng xe. Cứ từ từ mà chạy nghe con!', start: 9, len: 230, lights: [], turns: 0, pay: 60, need: 0.6, red: .25, gap: 24, bots: 0, ease: 1.25, kinds: ['chicken', 'dog', 'stools', 'barrier'], weather: 'day' },
-    { name: 'Qua khúc cua', tip: 'Mỗi người chỉ giúp một lần. Để dành đúng người cho đúng việc!', crew: ['curl', 'tank', 'non', 'gym'], hidden: 1, cust: 'gamer', note: 'Qua một khúc cua là tới. Thấy bảng x2 SPEED thì lấy, kẻo dính đèn đỏ!', start: 11, len: 340, lights: [104], turns: 1, pay: 70, need: 0.64, red: .3, gap: 23, bots: .2, ease: .91, over: 1, crate: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'barrier'], weather: 'day' },
+    { name: 'Qua khúc cua', tip: 'Giúp xong ai cũng phải nghỉ một lát. Coi trước việc kế để dành đúng người!', crew: ['curl', 'tank', 'non', 'gym'], hidden: 1, cust: 'gamer', note: 'Qua một khúc cua là tới. Thấy bảng x2 SPEED thì lấy, kẻo dính đèn đỏ!', start: 11, len: 340, lights: [104], turns: 1, pay: 70, need: 0.64, red: .3, gap: 23, bots: .2, ease: .91, over: 1, crate: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'barrier'], weather: 'day' },
     { name: 'Trời đổ mưa', tip: 'Dự báo có mưa. Chọn đúng đồ kẻo cảm lạnh, chạy chậm.', cust: 'gym', note: 'Chiều nay có mưa đó. Nhớ mặc áo mưa nha em, cảm lạnh là teo cơ!', start: 17, len: 330, lights: [262], turns: 2, pay: 80, need: 0.68, red: .35, gap: 22, bots: .2, ease: 1, over: 1, crate: 1, gate: 1, wx: 'rain', debt: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'barrier', 'tin'], weather: 'dusk' },
     { name: 'Kim xăng chạm đáy', tip: 'Xe gần hết xăng. Bỏ lỡ bảng đổ xăng là dắt bộ!', cust: 'non', note: 'Nhà bà hơi xa, nhớ đổ xăng nghe con. Đừng dắt bộ như đứa hôm qua.', start: 14, len: 400, lights: [128, 318], turns: 3, pay: 90, need: 0.72, red: .4, gap: 21, bots: .2, ease: .97, over: 1, crate: 1, gate: 1, low: 1, debt: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'aunties', 'barrier', 'tin', 'buffalo'], weather: 'day' },
     { name: 'Robot Tuyển Dụng', tip: 'Cuối đường có Robot Tuyển Dụng. Né hết giấy nó ném là nó nản!', cust: 'tank', note: 'Đầu hẻm có con robot tuyển dụng. Né hết giấy nó ném là nó nản à!', start: 19, len: 400, lights: [128, 326], turns: 4, pay: 110, need: 0.75, red: .45, gap: 20, bots: .22, ease: 1, over: 1, crate: 1, gate: 1, boss: 'bossHR', kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'aunties', 'barrier', 'tin', 'buffalo'], weather: 'night' },
@@ -41,7 +41,7 @@ window.DATA = {
     gym: [['Thói quen', 'Ngày nào cũng đúng một lịch, lễ Tết cũng vậy'], ['Shipper trước kể', '“Thùng nước hai người khiêng, khách xách một tay.”'], ['Tự giới thiệu', 'Mồ hôi là bạn']],
     non: [['Thói quen', 'Thức dậy trước cả gà'], ['Shipper trước kể', '“Chưa kịp chào đã bị hỏi ăn cơm chưa.”'], ['Tự giới thiệu', 'Ra đường là phải che chắn cẩn thận']],
   },
-  // Levels with `crew` have jobs on the road instead of heart boards: tap a person to send them. Each one helps once per ride.
+  // Levels with `crew` have jobs on the road instead of heart boards: tap a person to send them. After a job done right they rest a while.
   CREW: {
     curl: { n: 'Cô Ba', skill: 'Nói to, nói dai' },
     tank: { n: 'Chú Tám', skill: 'Rành máy móc' },
@@ -60,7 +60,7 @@ window.DATA = {
     aunties: { img: 'aunties', n: 'Hội nhảy giành đường', ok: ['curl'], say: { curl: 'Mấy bà ơi, vô đây tui kể chuyện này!', gym: 'Ủa... mấy cô kéo anh vô nhảy luôn rồi!', tank: 'Chú sửa cái loa, giờ nó còn to hơn...', non: 'Nhạc vui quá, bà nhảy một bài đã!' } },
     dog: { img: 'dog', twist: 1, n: 'Chó dữ đang ngủ', ok: ['non'], say: { non: 'Suỵt... ngoan, qua đây bà cho cục xương.', curl: 'DẬY ĐI... Ối, nó dậy thiệt! Nó rượt cô!', gym: 'Anh... anh sợ chó từ nhỏ...', tank: 'Con này không có dây sạc hả?' } },
   },
-  JOB: { see: 44, slow: .75, stuck: 6, bonus: 3, pay: 3 }, // see = how far ahead a job shows up, slow = riding speed until someone is sent, stuck = minutes lost with the wrong person, bonus = minutes gained with the right one
+  JOB: { see: 44, slow: .75, stuck: 6, bonus: 3, rest: 20, pay: 3 }, // rest = minutes until someone who did a job right can help again (after a wrong pick they are free once the road opens), see = how far ahead a job shows up, slow = riding speed until someone is sent, stuck = minutes lost with the wrong person, bonus = minutes gained with the right one
   // req = [lowest, highest] strength number it can carry, half-width on the road (road runs -1..1), drawn width, own forward speed
   KINDS: {
     bot: { req: [1, 1], w: 0.14, dw: 0.38, v: -1.2, coin: 1, say: ['Tôi viết code miễn phí!', 'Bạn đã bị tối ưu hóa.', 'Tôi không cần ăn trưa.'], bye: ['Lỗi 404!', 'Mất mạng rồi...', 'Hết token!'] },
