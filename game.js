@@ -459,7 +459,7 @@
     for (const e of R.ents) list.push({ z: e.z, f: () => { ctx.save(); ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); ent(e); ctx.restore(); } });
     list.push({ z: 0, f: () => { if (R.inv > 0 && R.state === 'ride' && Math.floor(R.t * 14) % 2) return; const q = sprite('hero' + R.wear, R.x, 0, .44, { rot: R.dx + (reduce ? 0 : Math.sin(R.t * 22) * .008), y: reduce ? 0 : Math.abs(Math.sin(R.t * 17)) * .012 }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } } });
     for (const f of R.fx) if (f.img) list.push({ z: f.z, f: () => sprite(f.img, f.x, f.z, f.dw || .36, { rot: f.soft ? 0 : f.fly * f.a * 7, piv: .5, y: Math.sin(Math.min(1, f.a) * Math.PI) * (f.soft ? .18 : .7), alpha: 1 - Math.max(0, f.a - .7) * 2.4, shadow: 0 }) });
-    list.sort((a, b) => b.z - a.z).forEach(q => { if (q.z > -3.6) q.f(); });
+    tops = []; list.sort((a, b) => b.z - a.z).forEach(q => { if (q.z > -3.6) q.f(); }); tops.forEach(f => f());
     // destination pin on the horizon
     if (!R.end && R.state !== 'home') { const p = P(0, 0, 60), y = hy - 14 + (reduce ? 0 : Math.sin(R.t * 3) * 3); ctx.fillStyle = '#12924f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p[0], y - 22, 12, Math.PI * .85, Math.PI * .15); ctx.lineTo(p[0], y); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p[0], y - 23, 4.5, 0, TAU); ctx.fill(); p[0] = clamp(p[0], 70, cw - 70); label(meters(Math.max(0, R.o.len - R.dist)) + ' m', p[0], y - 41, 15); label(custOf(R.o).n, p[0], y - 59, 14, '#d6ffe2'); }
     for (const f of R.fx) if (f.t) { const p = P(f.x, f.y + f.a * .5, Math.max(-.5, f.z)); ctx.globalAlpha = clamp(2.2 - f.a * 2, 0, 1); label(f.t, clamp(p[0], 60, cw - 60), p[1], clamp(30 * p[2], 14, 24), f.c); ctx.globalAlpha = 1; }
@@ -489,6 +489,7 @@
     const aw = AWN[id % 4]; quad(P(x, .68, a), P(x, .68, b), P(x - s * .26, .54, b), P(x - s * .26, .54, a), aw);
   }
   const seen = (w, z) => w * (1 + .45 * (1 - sc(Math.max(0, z)))); // draw far things a little bigger than true perspective so they read early
+  let tops = [];
   function ent(e) {
     if (e.t === 'e') { const k = D.KINDS[e.k], q = sprite(e.k, e.x, e.z, seen(k.dw, e.z), { flash: e.f > 0, flip: k.walk && Math.cos(R.t * 1.3 + e.ph) < 0 && e.k === 'chicken', rot: k.walk || e.k === 'bot' ? Math.sin(R.t * 8 + e.ph) * .06 : 0 }); if (q && e.k !== 'bot') power(e.req, q[0], q[1] - 2, clamp(q[2] * .38, 18, 34)); }
     else if (e.t === 'over') sprite(e.k, e.x, e.z, D.OVERTAKE[e.k].dw, { rot: Math.cos(R.t * 1.1 + e.ph) * .03 });
@@ -503,10 +504,11 @@
       });
     } else if (e.t === 'light') {
       const red = e.go <= 0 && e.stop > 0, soon = e.go > 0 && e.go < 1.6; for (let x = -.94; x < .9; x += .27) strip(x, x + .15, e.z + .5, e.z + 1.7, '#eef0f4'); strip(-1, 1, e.z, e.z + .16, '#eef0f4');
-      const f = P(1.15, 0, e.z), t = P(1.15, 1.05, e.z), u = Math.max(half * f[2] * .15, 9); ctx.fillStyle = '#5b6270'; ctx.fillRect(f[0] - u * .16, t[1], u * .32, f[1] - t[1]);
-      const x = clamp(f[0], 0, cw - u * .75), y = t[1]; ctx.fillStyle = '#20242e'; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, u * .08); ctx.beginPath(); ctx.roundRect(x - u * .6, y - u * 3.1, u * 1.2, u * 3.3, u * .3); ctx.fill(); ctx.stroke();
+      const f = P(1.15, 0, e.z), t = P(1.15, 1.05, e.z), u = Math.max(half * f[2] * .15, 9);
+      const fs = clamp(u * 1.3, 17, 40); // the lamp keeps room for the seconds on its right, and is painted after the houses so they never cover it
+      const x = clamp(f[0], 0, cw - u * .8 - fs * 1.75), y = t[1]; ctx.fillStyle = '#5b6270'; ctx.fillRect(x - u * .16, y, u * .32, f[1] - y); tops.push(() => { ctx.fillStyle = '#20242e'; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, u * .08); ctx.beginPath(); ctx.roundRect(x - u * .6, y - u * 3.1, u * 1.2, u * 3.3, u * .3); ctx.fill(); ctx.stroke();
       [['#ff4b3a', red], ['#ffc21a', soon], ['#3fdc6a', !red && !soon]].forEach(([c, on], i) => { ctx.fillStyle = on ? c : '#4a5163'; ctx.beginPath(); ctx.arc(x, y - u * (2.55 - i), u * .42, 0, TAU); ctx.fill(); });
-      if (e.z < 44 && (red || e.go > 0)) label(Math.ceil(red ? e.stop : e.go), x - u * 1.5, y - u * 1.1, clamp(u * 1.5, 17, 44), red ? '#ff8f80' : '#fff');
+      if (e.z < 44 && (red || e.go > 0)) label(Math.ceil(red ? e.stop : e.go) + 's', x + u * .75 + fs * .8, y - u * 1.1, fs); });
     }
     else if (e.t === 'debt') sprite('debt', e.x, e.z, seen(.5, e.z), { flash: e.f > 0, rot: Math.sin(R.t * 14) * .1 });
     else if (e.t === 'boss') { const q = sprite(e.k, e.x, e.z, D.BOSSES[e.k].dw * 1.35, { flash: e.f > 0, rot: Math.sin(R.t * 3) * .03 }); if (q) hpBar(q[0], q[1] - 3, q[2], e.hp / e.max); }
