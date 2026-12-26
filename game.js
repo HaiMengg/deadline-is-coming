@@ -78,7 +78,7 @@
     const due = save.level > LAST && !save.rent, first = save.level < 2; // the very first visit only shows the road and Play
     $('home').classList.toggle('first', first); $('play').textContent = 'PLAY';
     $('pay').style.display = due ? '' : 'none'; $('pay').disabled = save.money < D.RENT; $('pay').textContent = save.money >= D.RENT ? 'Đóng tiền trọ' : `Còn thiếu ${cash(D.RENT - save.money)} tiền trọ`;
-    $('ups').innerHTML = hearts(Object.entries(D.UP).map(([k, u]) => { const l = save.up[k], p = u.price[l], max = l >= u.max; return `<div class="uc"><b>${u.n}</b><i>${u.i}</i><span>${u.d}</span><button data-up="${k}" ${max || save.money < p ? 'disabled' : ''} aria-label="Mua ${u.n}">${max ? 'Tối đa' : cash(p)}</button></div>`; }).join(''));
+    $('ups').innerHTML = hearts(Object.entries(D.UP).map(([k, u]) => { const l = save.up[k], p = u.price[l], max = l >= u.max; return `<div class="uc"><b>${u.n}</b><i>${u.i}</i><span>${Array.isArray(u.d) ? u.d[Math.min(l, u.max - 1)] : u.d}</span><button data-up="${k}" ${max || save.money < p ? 'disabled' : ''} aria-label="Mua ${u.n}">${max ? 'Tối đa' : cash(p)}</button></div>`; }).join(''));
   }
   function phone(t, n) { // the delivery app: only this level's order and the mailbox
     tab = t || tab; R = null; show('phone'); hideSheet(); sel = Math.min(n || sel || save.level, save.level, LAST);
@@ -186,11 +186,11 @@
   const pop = (t, x, z, c = '#fff', y = .5) => R.fx.push({ t, x, z, y, c, a: 0 });
   const OUCH = ['Không sao... chắc vậy!', 'Ui, cái lưng của tui!', 'Đau hơn bị HR từ chối!', 'Fix sau, giao trước!'];
   const mend = n => { R.pow = Math.max(1, R.pow + n); };
-  const bump = () => Math.min(R.pow, Math.max(1, Math.ceil(R.pow * [.25, .18, .12][save.up.dmg]))); // hearts lost in a crash
+  const bump = () => Math.min(R.pow, Math.max(1, Math.round(R.pow * .25 * (1 - save.up.dmg * .25)))); // hearts lost in a crash
   function crash(e, why) {
     if (R.inv > 0 || R.state !== 'ride') return;
     R.inv = 1.3; R.shake = reduce ? 0 : .35;
-    if (R.shield > 0) { R.shield--; hint('Mũ bảo hiểm đỡ giúp một cú!', 1.6); beep(500, .2, 'triangle', .06, 250); return; }
+    if (R.shield > 0) { R.shield--; hint('🛡️ chặn rồi, không mất ❤️!', 1.6); beep(500, .2, 'triangle', .06, 250); return; }
     R.slow = 1.2; R.hits++; const lost = bump(); R.pow -= lost; beep(150, .22, 'sawtooth', .06, 70); pop(`−${lost} ❤️`, R.x, 0, '#ffb3a8', .95);
     if (why) hint(why, 1.8);
     if (R.pow <= 0) { hudAt = 0; hud(); return finish(false); }
@@ -304,7 +304,7 @@
 
   function openCrate(e) {
     e.dead = 1; R.fx.push({ img: 'crate', x: e.x, z: 1, fly: e.x < 0 ? -1 : 1, a: 0, y: 0, dw: .5 }); beep(600, .2, 'triangle', .06, 1200);
-    if (e.c === 'coffee') { delete R.buff.jam; R.buff.speed = 5; hint('Cà phê sữa đá: chạy nhanh 5 giây!'); } else if (e.c === 'mend') { mend(2); hint('Nước mía mát lạnh! Thêm 2 ❤️'); } else { R.shield = Math.min(2, R.shield + 1); hint('Nhặt được mũ bảo hiểm: đỡ giúp một cú!'); }
+    if (e.c === 'coffee') { delete R.buff.jam; R.buff.speed = 5; hint('Cà phê sữa đá: chạy nhanh 5 giây!'); } else if (e.c === 'mend') { mend(2); hint('Nước mía mát lạnh! Thêm 2 ❤️'); } else { R.shield = Math.min(2, R.shield + 1); hint('Nhặt được mũ bảo hiểm: +1 🛡️'); }
   }
   function move(dt) {
     const near = (e, w, dz) => Math.abs(R.x - e.x) < w + .09 && Math.abs(e.z) < dz;
@@ -355,7 +355,7 @@
     t.innerHTML = `<span><small>Bây giờ</small>${clock(o, R.t)}</span><span><small>Giao trước</small>${clock(o, o.time + R.extra)}</span>`; t.classList.toggle('hot', left < 10);
     $('turn').textContent = R.boss ? D.BOSSES[R.o.boss].n : R.next ? (R.next.d < 8 ? 'Đang rẽ ' + (R.next.dir > 0 ? 'phải' : 'trái') : `Rẽ ${R.next.dir > 0 ? 'phải' : 'trái'} · ${meters(R.next.d)} m`) : `Còn ${meters(Math.max(0, o.len - R.dist))} m`;
     $('title').textContent = 'LEVEL ' + o.n;
-    $('hpbox').innerHTML = R.shield ? `<b>+${R.shield} mũ</b>` : ''; cv.setAttribute('aria-label', `Đường phố. Còn ${R.pow} tim`);
+    $('hpbox').innerHTML = R.shield ? `<b>🛡️ ${R.shield}</b>` : ''; cv.setAttribute('aria-label', `Đường phố. Còn ${R.pow} tim`);
     $('fuelBar').style.width = R.fuel * 100 + '%'; $('fuel').className = R.fuel < .25 ? 'low' : R.fuel < .55 ? 'mid' : ''; $('fuel').setAttribute('aria-label', `Bình xăng còn ${Math.round(R.fuel * 100)}%`);
     $('buffs').innerHTML = Object.entries(R.buff).map(([k, v]) => `<span class="${D.BUFFS[k][1] ? '' : 'bad'}">${D.BUFFS[k][0]} · ${Math.ceil(v)}s</span>`).join('');
     $('prog').firstElementChild.style.width = clamp(R.dist / o.len * 100, 0, 100) + '%';

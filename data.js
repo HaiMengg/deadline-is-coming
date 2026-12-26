@@ -53,7 +53,7 @@ window.DATA = {
   BOARDS: {
     shortcut: { big: 'ĐƯỜNG TẮT', up: 'Chạy nhanh 8 giây', down: 'Mất 2 ❤️', n: 'Hẻm nhỏ, xóc muốn rớt tim!', buff: ['speed', 8], hp: -2 },
     mend: { big: 'NƯỚC MÍA', up: 'Thêm 2 ❤️', down: 'Bớt 5 phút', n: 'Nước mía giải cứu thế giới!', hp: 2, time: -5 },
-    helmet: { big: 'MUA MŨ', up: 'Đỡ giúp 1 cú va', down: '💵 −4', n: 'Đội mũ vào, an toàn là bạn!', shield: 1, coins: -4 },
+    helmet: { big: 'MUA MŨ', up: '+1 🛡️', down: '💵 −4', n: 'Đội mũ vào, an toàn là bạn!', shield: 1, coins: -4 },
     beg: { big: 'XIN THÊM GIỜ', up: 'Thêm 10 phút', down: '💵 −5', n: 'Khách ừ, nhưng trừ tiền tip!', time: 10, coins: -5 },
     ride: { big: 'CHỞ KÉ', up: '💵 +10', down: 'Chạy chậm 5 giây', n: 'Anh này nặng hơn trong hình!', coins: 10, buff: ['jam', 5] },
     fuel: { big: 'ĐỔ XĂNG', up: 'Đầy bình xăng', down: '💵 −3', n: 'Xăng lại tăng giá, nhưng đầy bình!', fuel: 1, coins: -3 }, // only offered when the tank is low
@@ -81,9 +81,9 @@ window.DATA = {
     bossRoller: { n: 'Xe Lu Thi Công', hp: 8, dw: 1.0, shots: ['Ổ gà', 'Ổ voi', 'Bụi', 'Đá dăm', 'Đào tiếp'], say: 'Cuối năm rồi, đào đường thôi!', bye: 'Hết ngân sách, rút!' },
   },
   UP: {
-    box: { i: '💊', n: 'Vitamin', d: '+1 ❤️ lúc đầu', price: [40, 80], max: 2 },
-    dmg: { i: '💪', n: 'Tập gym', d: 'Đụng mất ít ❤️', price: [50, 90], max: 2 },
-    hat: { i: '⛑️', n: 'Mũ xịn', d: 'Đỡ 1 cú va', price: [60], max: 1 },
+    box: { i: '💊', n: 'Vitamin', d: '+1 ❤️', price: [40, 80], max: 2 },
+    dmg: { i: '💪', n: 'Tập gym', d: ['Giảm 25% ❤️ mất', 'Giảm 50% ❤️ mất'], price: [50, 90], max: 2 },
+    hat: { i: '⛑️', n: 'Mũ xịn', d: '+1 🛡️', price: [60], max: 1 },
   },
   MAIL: [
     ['Công ty Siêu Khởi Nghiệp', 'Cảm ơn em đã ứng tuyển. Bên anh trả lương bằng niềm vui và cổ phần của niềm vui. Em cân nhắc nhé!'],
