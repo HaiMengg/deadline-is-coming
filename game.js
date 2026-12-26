@@ -19,9 +19,15 @@
 
   // ---------- sound ----------
   let ac;
+  let wood = null; // the barrel's cracking sound: decoded once the first tap has allowed audio, then played on demand
+  function loadWood() { wood = 0; ac.decodeAudioData(Uint8Array.from(atob(A.barrel.snd), c => c.charCodeAt(0)).buffer, b => { wood = b; }, () => { /* the beep stands in */ }); }
+  function crack() {
+    if (!wood) return beep(170, .18, 'square', .06, 60);
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = wood; g.gain.value = .6; s.connect(g).connect(ac.destination); s.start();
+  }
   function beep(f, d = .07, type = 'triangle', vol = .04, to) {
     try {
-      ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume();
+      ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume(); if (wood === null) loadWood();
       const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
       if (to) o.frequency.linearRampToValueAtTime(to, ac.currentTime + d);
       g.gain.value = vol; g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
@@ -298,7 +304,7 @@
   }
 
   function openCrate(e) {
-    e.dead = 1; R.fx.push({ burst: 1, x: e.x, z: e.z, a: 0 }, { loot: e.c, x: e.x, z: e.z, a: 0 }); beep(170, .18, 'square', .06, 60); beep(600, .2, 'triangle', .06, 1200);
+    e.dead = 1; R.fx.push({ burst: 1, x: e.x, z: e.z, a: 0 }, { loot: e.c, x: e.x, z: e.z, a: 0 }); crack(); beep(600, .2, 'triangle', .06, 1200);
     if (e.c === 'coffee') { delete R.buff.jam; R.buff.speed = 5; hint('Cà phê sữa đá: chạy nhanh 5 giây!'); } else if (e.c === 'mend') { mend(2); hint('Nước mía mát lạnh! Thêm 2 ❤️'); } else { R.shield = Math.min(2, R.shield + 1); hint('Nhặt được mũ bảo hiểm: +1 🛡️'); }
   }
   function move(dt) {
