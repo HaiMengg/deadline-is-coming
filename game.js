@@ -308,7 +308,7 @@
   const STAR = ['#ffcf33', '#fff', '#ff8f2e'], PARTY = ['#ffcf33', '#54cf7a', '#4aa8ff', '#ff5a8a', '#fff'];
   function puff(x, y, z, n, o = {}) {
     if (reduce) return; const q = { s: 'star', c: STAR, v: .9, up: 1.1, g: 2.4, life: .7, r: .07, ...o }, m = Math.random;
-    for (let i = 0; i < n && R.px.length < 130; i++) { const a = m() * TAU, v = q.v * (.4 + m() * .8); R.px.push({ s: q.s, me: q.me, x: x + (q.w || 0) * (m() - .5), y, z, vx: Math.cos(a) * v + (q.dx || 0), vy: q.up * (.5 + m() * .8), g: q.g, a: 0, life: q.life * (.7 + m() * .5), r: q.r * (.7 + m() * .6), c: q.c[Math.floor(m() * q.c.length)], rot: m() * TAU, spin: (m() - .5) * 12 }); }
+    for (let i = 0; i < n && R.px.length < 170; i++) { const a = m() * TAU, v = q.v * (.4 + m() * .8); R.px.push({ s: q.s, me: q.me, x: x + (q.w || 0) * (m() - .5), y, z, vx: Math.cos(a) * v + (q.dx || 0), vy: q.up * (.5 + m() * .8), g: q.g, a: 0, life: q.life * (.7 + m() * .5), r: q.r * (.7 + m() * .6), c: q.c[Math.floor(m() * q.c.length)], rot: m() * TAU, spin: (m() - .5) * (q.s === 'feather' || q.s === 'leaf' ? 5 : 12), v2: m() < .35 }); }
   }
   const glow = (c, a = .55) => { R.glow = { c, a }; }, ring = (x, y, z, c, me) => { if (!reduce) R.px.push({ s: 'ring', me, x, y, z, vx: 0, vy: 0, g: 0, a: 0, life: .45, r: .5, c, rot: 0, spin: 0 }); };
   function stepPx(dt) { // runs on real time, so the last ones still fall after the finish
@@ -317,25 +317,54 @@
     R.px = R.px.filter(p => p.a < p.life && p.z > -3); if (R.glow && (R.glow.a -= dt * .9) <= 0) R.glow = null;
     if (R.state !== 'ride' || reduce || R.way && R.way.k === 'down') return;
     if (R.scrape > 0) puff(R.x + Math.sign(R.x) * .1, .12, .1, 1, { s: 'line', me: 1, v: .5, up: .9, life: .3, r: .05, dx: -Math.sign(R.x) * .7 }); // sparks along the wall
-    if ((R.dust = (R.dust || 0) - dt) <= 0 && go > 1) { const fast = quick(); R.dust = fast ? .05 : Math.abs(R.bend) > .5 ? .09 : .2; puff(R.x - R.bend * .03, .03, -.25, 1, { s: 'dust', c: fast ? ['#ffcf33', '#ff8f2e', '#fff'] : ['#e9e2d2'], v: .18, up: .28, g: .2, life: .26, r: fast ? .034 : .022 }); }
+    if ((R.dust = (R.dust || 0) - dt) <= 0 && go > 1) { const fast = quick(); const turning = Math.abs(R.bend) > .5; R.dust = fast ? .035 : turning ? .08 : .2; puff(R.x - R.bend * .03, .05, -.2, 1, { s: fast ? 'flame' : 'dust', c: fast ? ['#ff8f2e', '#ffb02e', '#e8352c'] : ['#e9e2d2'], v: .18, up: fast ? -.25 : .28, g: fast ? .6 : .2, life: fast ? .26 : .3, r: fast ? .055 : turning ? .05 : .026 });
+      if (turning) R.px.push({ s: 'skid', x: R.x, y: .01, z: -.2, vx: 0, vy: 0, g: 0, a: 0, life: .8, r: 1, rot: 0, spin: 0 }); } // tyre marks in a corner
+    if (R.o.time + R.extra - R.clk < D.HURRY && (R.sweat = (R.sweat || 0) - dt) <= 0) { R.sweat = .32; for (const s of [-1, 1]) puff(R.x + s * .15, .5, 0, 1, { s: 'drop', me: 1, c: ['#a8dcff'], v: .15, dx: s * .5, up: .8, g: 2.6, life: .5, r: .035 }); } // sweating over the deadline
   }
   const quick = () => R.sp > V * 1.2 && !R.stuck;
-  function drawPx() {
-    ctx.lineJoin = ctx.lineCap = 'round';
+  // What flies off each thing on the road: [shape, colours]; and what each helper works with
+  const BITS = { bot: ['nut', ['#aeb8c6', '#4aa8ff']], chicken: ['feather', ['#fff', '#ffcf33']], dog: ['bone', ['#fff', '#f4ead2']], stools: ['chip', ['#e8352c', '#4a7fd0']], uncle: ['drop', ['#ffcf33', '#fff1b8']], aunties: ['note', ['#ff5a8a', '#b57bee']], ninja: ['leaf', ['#ff8fb5', '#54cf7a']], balloon: ['chip', PARTY], cart: ['crumb', ['#e0a04a', '#f3c97a']], tin: ['chip', ['#aeb8c6', '#dfe6ee']], barrier: ['chip', ['#ff8f2e', '#fff']], buffalo: ['leaf', ['#54cf7a', '#9bd45a']], duck: ['feather', ['#fff', '#ffcf33']], goose: ['feather', ['#fff', '#e4ebf3']], candy: ['note', ['#ff5a8a', '#ffcf33']], signGap: ['chip', ['#c98a4b', '#e0b070']], signFlood: ['drop', ['#4aa8ff', '#a8dcff']] };
+  const CREWFX = { curl: ['note', ['#ff5a8a', '#ffcf33']], tank: ['nut', ['#aeb8c6', '#ffcf33']], non: ['leaf', ['#54cf7a', '#9bd45a']], gym: ['drop', ['#a8dcff', '#fff']] };
+  const bits = (b, x, y, z, n, o) => { if (b) puff(x, y, z, n, { s: b[0], c: b[1], r: .075, v: .9, up: 1.5, g: 2.6, life: .95, ...o }); };
+  const bam = (x, y, z, r, c, me) => { if (!reduce) R.px.push({ s: 'bam', me, x, y, z, vx: 0, vy: 0, g: 0, a: 0, life: .34, r, c, rot: Math.random() * .6 - .3, spin: 0 }); };
+  const spiky = (n, a, b) => { ctx.beginPath(); for (let i = 0; i < n * 2; i++) { const t = i * Math.PI / n, l = i % 2 ? b : a; ctx.lineTo(Math.sin(t) * l, -Math.cos(t) * l); } ctx.closePath(); };
+  const inked = () => { ctx.stroke(); ctx.fill(); }, dot = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }, SHINE = 'rgba(255,255,255,.75)', SHADE = 'rgba(32,36,46,.2)';
+  const SHAPES = { // r = size on screen, p = the particle, k = how far through its life
+    star(r) { spiky(5, r, r * .47); inked(); ctx.fillStyle = SHADE; ctx.beginPath(); ctx.moveTo(0, -r); for (let i = 1; i < 6; i++) { const l = i % 2 ? r * .47 : r; ctx.lineTo(Math.sin(i * Math.PI / 5) * l, -Math.cos(i * Math.PI / 5) * l); } ctx.fill(); dot(-r * .2, -r * .2, r * .15, SHINE); },
+    dust(r, p) { // a little cloud: outline first, then the lobes over it, a shaded belly and a light top
+      const L = [[-.55, .1, .5], [.5, .15, .52], [0, -.3, .62], [.05, .3, .5]]; if (r < 5) { ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); return inked(); }
+      ctx.beginPath(); for (const [x, y, s] of L) { ctx.moveTo((x + s) * r, y * r); ctx.arc(x * r, y * r, s * r, 0, TAU); } inked(); dot(.1 * r, .32 * r, r * .36, SHADE); dot(-.18 * r, -.42 * r, r * .2, SHINE); },
+    conf(r, p) { const f = Math.cos(p.rot * 1.7); if (p.v2) { ctx.strokeStyle = p.c; ctx.lineWidth = r * .42; ctx.beginPath(); for (let i = 0; i < 9; i++) ctx.lineTo((i / 4 - 1) * r * 1.3, Math.sin(i * 1.5 + p.rot) * r * .4); return ctx.stroke(); } ctx.fillRect(-r * .75, -r * .45 * Math.abs(f), r * 1.5, r * .9 * Math.abs(f) + 1); if (f < 0) { ctx.fillStyle = SHADE; ctx.fillRect(-r * .75, -r * .45 * -f, r * 1.5, r * .9 * -f + 1); } },
+    line(r, p) { ctx.beginPath(); ctx.moveTo(r * 1.2, 0); ctx.lineTo(0, r * .3); ctx.lineTo(-r * 1.6, 0); ctx.lineTo(0, -r * .3); ctx.closePath(); inked(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(r * .9, 0); ctx.lineTo(0, r * .12); ctx.lineTo(-r * .5, 0); ctx.lineTo(0, -r * .12); ctx.fill(); },
+    flame(r) { ctx.beginPath(); ctx.moveTo(0, -r * 1.3); ctx.quadraticCurveTo(r, -r * .1, r * .7, r * .5); ctx.quadraticCurveTo(0, r * 1.2, -r * .7, r * .5); ctx.quadraticCurveTo(-r, -r * .1, 0, -r * 1.3); inked(); dot(0, r * .35, r * .4, '#fff1b8'); },
+    drop(r) { ctx.beginPath(); ctx.moveTo(0, -r * 1.2); ctx.quadraticCurveTo(r * 1.1, r * .3, 0, r * .8); ctx.quadraticCurveTo(-r * 1.1, r * .3, 0, -r * 1.2); inked(); dot(-r * .15, r * .25, r * .16, SHINE); },
+    feather(r) { ctx.beginPath(); ctx.moveTo(-r * 1.2, 0); ctx.quadraticCurveTo(-r * .2, -r * .8, r * 1.1, 0); ctx.quadraticCurveTo(-r * .2, r * .8, -r * 1.2, 0); inked(); ctx.lineWidth *= .6; ctx.beginPath(); ctx.moveTo(-r * 1.6, 0); ctx.lineTo(r * .6, 0); ctx.moveTo(0, 0); ctx.lineTo(-r * .3, -r * .35); ctx.moveTo(r * .35, 0); ctx.lineTo(r * .05, r * .3); ctx.stroke(); },
+    leaf(r) { ctx.beginPath(); ctx.moveTo(-r, 0); ctx.quadraticCurveTo(0, -r, r, 0); ctx.quadraticCurveTo(0, r, -r, 0); inked(); ctx.lineWidth *= .6; ctx.beginPath(); ctx.moveTo(-r * 1.4, 0); ctx.lineTo(r * .6, 0); ctx.stroke(); },
+    chip(r) { ctx.beginPath(); ctx.moveTo(-r, -r * .35); ctx.lineTo(r * .7, -r * .5); ctx.lineTo(r, r * .25); ctx.lineTo(-r * .6, r * .5); ctx.closePath(); inked(); ctx.fillStyle = SHADE; ctx.beginPath(); ctx.moveTo(-r * .8, r * .1); ctx.lineTo(r, r * .05); ctx.lineTo(r, r * .25); ctx.lineTo(-r * .6, r * .5); ctx.fill(); },
+    crumb(r) { ctx.beginPath(); ctx.ellipse(0, 0, r, r * .62, 0, 0, TAU); inked(); ctx.lineWidth *= .7; ctx.beginPath(); for (const x of [-.4, .05, .5]) { ctx.moveTo((x - .12) * r, r * .22); ctx.lineTo((x + .1) * r, -r * .25); } ctx.stroke(); },
+    nut(r) { ctx.beginPath(); for (let i = 0; i < 6; i++) ctx.lineTo(Math.cos(i * TAU / 6) * r, Math.sin(i * TAU / 6) * r); ctx.closePath(); inked(); dot(0, 0, r * .4, '#20242e'); dot(-r * .5, -r * .45, r * .16, SHINE); },
+    bone(r) { ctx.beginPath(); for (const [x, y] of [[-.8, -.3], [-.8, .3], [.8, -.3], [.8, .3]]) { ctx.moveTo((x + .36) * r, y * r); ctx.arc(x * r, y * r, r * .36, 0, TAU); } ctx.rect(-r * .8, -r * .24, r * 1.6, r * .48); inked(); },
+    note(r) { const w = ctx.lineWidth; for (const [c, l] of [[ctx.strokeStyle, w * 1.6 + r * .2], [ctx.fillStyle, r * .2]]) { ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(r * .1, r * .6); ctx.lineTo(r * .1, -r); ctx.quadraticCurveTo(r * .3, -r * .5, r * .8, -r * .45); ctx.stroke(); ctx.beginPath(); ctx.ellipse(-r * .25, r * .62, r * .3, r * .2, -.3, 0, TAU); ctx.stroke(); } ctx.fill(); },
+    glass(r) { ctx.beginPath(); ctx.moveTo(-r * .8, r * .5); ctx.lineTo(0, -r); ctx.lineTo(r * .8, r * .6); ctx.closePath(); inked(); ctx.fillStyle = SHINE; ctx.beginPath(); ctx.moveTo(-r * .45, r * .35); ctx.lineTo(0, -r * .6); ctx.lineTo(-r * .05, r * .4); ctx.fill(); },
+    heart(r, p) { icon('❤️', 0, 0, r); ctx.lineWidth = Math.max(1.5, r * .16); ctx.beginPath(); ctx.moveTo(0, -r * .5); ctx.lineTo(-r * .2, -r * .15); ctx.lineTo(r * .18, r * .1); ctx.lineTo(-r * .05, r * .6); ctx.stroke(); }, // a cracked heart
+    bam(r, p) { spiky(11, r, r * .62); inked(); ctx.fillStyle = '#ffe27a'; spiky(11, r * .72, r * .46); ctx.fill(); ctx.fillStyle = '#fff'; spiky(9, r * .42, r * .27); ctx.fill(); },
+    ring(r, p, k) { for (const [c, w] of [['#20242e', 5], [p.c, 0]]) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(2, r * .16 * (1 - k)) + w; ctx.beginPath(); ctx.ellipse(0, 0, r, r * .7, 0, 0, TAU); ctx.stroke(); ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10; ctx.moveTo(Math.cos(a) * r * 1.16, Math.sin(a) * r * .82); ctx.lineTo(Math.cos(a) * r * (1.42 - k * .2), Math.sin(a) * r * (1 - k * .14)); } ctx.stroke(); } },
+  };
+  const UPRIGHT = { dust: 1, ring: 1, flame: 1, heart: 1, drop: 1 }, FADES = { ring: 1 };
+  function drawPx(under) { // under: just the bursts, as [z, draw] pairs, because those go behind the characters
+    const back = []; ctx.lineJoin = ctx.lineCap = 'round';
     for (const p of R.px) {
-      const f = () => { const q = P(p.x, p.y, p.z), k = p.a / p.life, r = p.r * half * q[2] * (p.s === 'ring' ? .3 + k : p.s === 'dust' ? .7 + k : 1 - k * k * .7); if (q[5] < -4 || r < .5) return;
-        ctx.save(); ctx.translate(q[0], q[1]); ctx.globalAlpha = p.s === 'ring' || p.s === 'dust' ? 1 - k : Math.min(1, (1 - k) * 3); ctx.fillStyle = p.c; ctx.strokeStyle = '#20242e'; ctx.lineWidth = Math.max(1.5, r * .22);
-        if (p.s === 'ring') { ctx.strokeStyle = p.c; ctx.lineWidth = Math.max(2, r * .16 * (1 - k)); ctx.beginPath(); ctx.ellipse(0, 0, r, r * .7, 0, 0, TAU); ctx.stroke(); }
-        else if (p.s === 'line') { ctx.rotate(Math.atan2(-p.vy, p.vx)); ctx.strokeStyle = '#20242e'; ctx.lineWidth = r * .5; ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke(); ctx.strokeStyle = p.c; ctx.lineWidth = r * .25; ctx.stroke(); }
-        else if (p.s === 'heart') { ctx.restore(); return icon('❤️', q[0], q[1], r); }
-        else { ctx.rotate(p.s === 'dust' ? 0 : p.rot); ctx.beginPath();
-          if (p.s === 'star') for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, l = i % 2 ? r * .45 : r; ctx.lineTo(Math.sin(a) * l, -Math.cos(a) * l); }
-          else if (p.s === 'conf') ctx.rect(-r * .7, -r * .4 * Math.abs(Math.cos(p.rot * 1.7)), r * 1.4, r * .8 * Math.abs(Math.cos(p.rot * 1.7)) + 1);
-          else ctx.arc(0, 0, r, 0, TAU);
-          ctx.closePath(); if (p.s !== 'conf') ctx.stroke(); ctx.fill(); }
-        ctx.restore(); };
-      p.me ? onDeck(f)() : f();
+      if ((p.s === 'bam') !== !!under) continue;
+      const f = () => { ctx.lineJoin = 'round'; const q = P(p.x, p.y, p.z), k = p.a / p.life; if (q[5] < -4) return;
+        if (p.s === 'skid') { const t = P(p.x, .01, p.z + .5); ctx.strokeStyle = '#20242e'; ctx.globalAlpha = .4 * (1 - k); ctx.lineWidth = Math.max(1.5, .035 * half * q[2]); ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(t[0], t[1]); ctx.stroke(); ctx.globalAlpha = 1; return; }
+        const r = p.r * half * q[2] * (p.s === 'ring' ? .3 + k : p.s === 'dust' ? Math.sin(Math.PI * Math.min(1, .3 + k * .7)) * 1.25 : p.s === 'bam' ? Math.min(1, .45 + k * 2.4) * (k > .7 ? (1 - k) / .3 : 1) : 1 - k * k * k * .8); if (r < 1) return;
+        ctx.save(); ctx.translate(q[0], q[1]); ctx.globalAlpha = FADES[p.s] ? 1 - k : Math.min(1, (1 - k) * 5); ctx.fillStyle = p.c; ctx.strokeStyle = '#20242e'; ctx.lineWidth = clamp(r * .26, 1.5, 5);
+        ctx.rotate(p.s === 'line' ? Math.atan2(-p.vy, p.vx) : p.s === 'note' ? Math.sin(p.rot) * .4 : p.s === 'flame' ? Math.PI : UPRIGHT[p.s] ? 0 : p.rot); SHAPES[p.s](r, p, k); ctx.restore(); };
+      const g = p.me ? onDeck(f) : f; if (under) back.push({ z: p.z + .1, f: g }); else g();
     }
+    if (under) return back;
+    if (R.state === 'ride' && R.dizzy > R.t && !reduce) onDeck(() => { for (let i = 0; i < 4; i++) { // stars circling the helmet after a crash
+      const a = R.t * 6 + i * TAU / 4, q = P(R.x + Math.cos(a) * .24, .6 + Math.sin(a) * .05, 0), r = half * q[2] * .05 * (1 + Math.sin(a) * -.3); ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(a); ctx.fillStyle = STAR[i % 2 * 2]; ctx.strokeStyle = '#20242e'; ctx.lineWidth = clamp(r * .26, 1.5, 4); SHAPES.star(r); ctx.restore(); } })();
   }
   function drawScreenFx() { // speed lines, and the glow around the edge: green for a good pick, red for a bad one, a red heartbeat when the deadline is close
     if (R.state === 'ride' && quick() && !reduce) { ctx.strokeStyle = '#fff'; ctx.lineCap = 'round'; const X = cw / 2, Y = hy + 20; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + .2, k = (R.t * 2.6 + i * .37) % 1, l = cw * (.36 + k * .42), e = l + cw * .15; if (Math.sin(a) < -.75) continue; ctx.globalAlpha = .75 * Math.sin(k * Math.PI); ctx.lineWidth = 2.5 + k * 4; ctx.beginPath(); ctx.moveTo(X + Math.cos(a) * l, Y + Math.sin(a) * l * 1.3); ctx.lineTo(X + Math.cos(a) * e, Y + Math.sin(a) * e * 1.3); ctx.stroke(); } ctx.globalAlpha = 1; }
@@ -349,8 +378,8 @@
   function crash(e, why) {
     if (R.inv > 0 || R.state !== 'ride') return;
     R.inv = 1.3; R.shake = reduce ? 0 : .35;
-    if (R.shield > 0) { ring(R.x, .3, 0, '#78dcff', 1); puff(R.x, .3, 0, 8, { me: 1, c: ['#78dcff', '#fff'] }); R.shield--; hint('🛡️ chặn rồi!', 1.4); beep(500, .2, 'triangle', .06, 250); return; }
-    R.slow = 1.2; R.hits++; const lost = bump(); R.pow -= lost; glow('#e8352c'); ring(R.x, .25, 0, '#ffcf33', 1); puff(R.x, .3, 0, 9, { me: 1, v: 1.1 }); puff(R.x, .4, 0, Math.min(5, lost + 1), { s: 'heart', me: 1, r: .06, v: .7, life: .9 }); beep(150, .22, 'sawtooth', .06, 70); pop(`−${lost} ❤️`, R.x, 0, '#ffb3a8', .95);
+    if (R.shield > 0) { ring(R.x, .3, 0, '#78dcff', 1); puff(R.x, .3, 0, 10, { s: 'glass', me: 1, c: ['#78dcff', '#c8f1ff'], v: 1.1 }); R.shield--; hint('🛡️ chặn rồi!', 1.4); beep(500, .2, 'triangle', .06, 250); return; }
+    R.slow = 1.2; R.hits++; const lost = bump(); R.pow -= lost; glow('#e8352c'); R.dizzy = R.t + 1.6; bam(R.x, .34, 0, .4, '#ff8f2e', 1); puff(R.x, .3, 0, 6, { me: 1, v: 1.2 }); puff(R.x, .4, 0, Math.min(5, lost + 1), { s: 'heart', me: 1, r: .06, v: .7, life: .9 }); beep(150, .22, 'sawtooth', .06, 70); pop(`−${lost} ❤️`, R.x, 0, '#ffb3a8', .95);
     if (why) hint(why, 1.8);
     if (R.pow <= 0) { hudAt = 0; hud(); return finish(false); }
     say({ x: R.x, z: 0, h: .695 }, OUCH[R.hits % OUCH.length], 1.4);
@@ -375,10 +404,10 @@
     e.dead = 1;
     if (R.pow < e.need) { R.shake = reduce ? 0 : .5; beep(140, .5, 'sawtooth', .08, 50); return finish(false, true); }
     R.wall = null; R.pz.open = 1; R.coins += 4; R.inv = Math.max(R.inv, .8); R.shake = reduce ? 0 : .3; beep(200, .35, 'square', .06, 900);
-    [-.66, 0, .66].forEach((x, i) => R.fx.push({ img: e.k, x, z: 1.2, fly: i === 1 ? .4 : x < 0 ? -1 : 1, a: 0, y: 0, dw: .7 })); pop('PHÁ CHỐT! 💵 +4', R.x, 1, '#b8ffcb', 1); glow('#54cf7a'); puff(0, .3, 1, 22, { w: 1.6, v: 1.3 });
+    [-.66, 0, .66].forEach((x, i) => R.fx.push({ img: e.k, x, z: 1.2, fly: i === 1 ? .4 : x < 0 ? -1 : 1, a: 0, y: 0, dw: .7 })); pop('PHÁ CHỐT! 💵 +4', R.x, 1, '#b8ffcb', 1); glow('#54cf7a'); bam(0, .4, 1.1, .8, '#ff8f2e'); bits(BITS.barrier, 0, .4, 1, 14, { w: 1.4, v: 1.4 }); puff(0, .3, 1, 22, { w: 1.6, v: 1.3 });
   }
   function defeat(e, k) { // things go flying, people and animals just hop aside
-    e.dead = 1; puff(e.x, .12, e.z, 5, { s: 'dust', c: ['#efe9dc', '#fff'], v: .7, up: .5, g: .4, life: .5, r: .09 }); if (k.coin) puff(e.x, .3, e.z, 4); R.coins += k.coin * .25; beep(420 + Math.random() * 160, .07, 'square', .025, 760);
+    e.dead = 1; puff(e.x, .12, e.z, 5, { s: 'dust', c: ['#efe9dc', '#fff'], v: .7, up: .5, g: .4, life: .5, r: .09 }); bits(BITS[e.k], e.x, .25, e.z, 6); if (k.coin) bam(e.x, .28, e.z, .34, '#fff'); R.coins += k.coin * .25; beep(420 + Math.random() * 160, .07, 'square', .025, 760);
     R.fx.push({ img: e.k, x: e.x, z: e.z, fly: e.x < R.x ? -1 : 1, soft: k.alive, a: 0, y: 0, dw: k.dw });
     if (Math.random() < .25) R.fx.push({ t: pick(Math.random, k.bye), x: e.x, z: e.z, y: k.dw + .45, c: '#fff', a: 0 });
   }
@@ -434,10 +463,11 @@
     if (!e.id) { if (near && !R.waited) { R.waited = 1; hint(R.o.crew.every(away) ? 'Không ai rảnh, tự dọn...' : 'Kẹt rồi! Chạm vào một người.', 4); beep(200, .3, 'triangle', .06, 110); } return; }
     R.waited = 0; if (ran(e) < 1) return;
     const ok = j.ok.includes(e.id);
+    if (!e.told || R.t - (e.fuss || 0) > .16 && (ok || e.at)) { e.fuss = R.t; const z = Math.max(.6, e.z), x = howOf(e) === 'chase' ? e.x - .38 : e.x; puff(x, .15, z, ok ? 2 : 1, { s: 'dust', c: ok ? ['#efe9dc', '#fff'] : ['#8b93a3'], w: .5, v: .5, up: .6, g: .3, life: .45, r: .1 }); if (ok || Math.random() < .4) bits(CREWFX[e.id], x, .5, z, 1, { w: .5, v: .5 }); } // busy at work
     if (!e.told) { e.told = R.t; R.bubbles = []; say({ x: e.x, get z() { return e.dead ? 3 : runZ(e); }, h: .72 }, j.say[e.id], 2.8); if (!ok) beep(260, .3, 'triangle', .06, 120); }
     if (ok) {
       if (R.t - e.told < .7) return;
-      if (e.thin) { R.span[e.id] = D.ROADS.alley.rest; R.used[e.id] = R.clk + D.ROADS.alley.rest; } else spend(e.id, D.JOB.rest); R.right++; { const z = Math.max(.6, e.z); glow('#54cf7a'); ring(e.x, .4, z, '#b8ffcb'); puff(e.x, .4, z, 12, { w: .8, v: 1.2 }); puff(e.x, .6, z, 14, { s: 'conf', c: PARTY, w: .8, up: 1.7, life: 1.1, r: .05 }); } R.extra += D.JOB.bonus; hint(`Đúng người! +${D.JOB.bonus} phút`, 1.8);
+      if (e.thin) { R.span[e.id] = D.ROADS.alley.rest; R.used[e.id] = R.clk + D.ROADS.alley.rest; } else spend(e.id, D.JOB.rest); R.right++; { const z = Math.max(.6, e.z); glow('#54cf7a'); ring(e.x, .4, z, '#b8ffcb'); bam(e.x, .36, z, .42, '#54cf7a'); bits(BITS[j.img], e.x, .35, z, 9, { w: .8, v: 1.2 }); bits(CREWFX[e.id], e.x, .6, z, 4, { w: .5 }); puff(e.x, .4, z, 3, { w: .8, v: 1.2 }); puff(e.x, .6, z, 14, { s: 'conf', c: PARTY, w: .8, up: 1.7, life: 1.1, r: .05 }); } R.extra += D.JOB.bonus; hint(`Đúng người! +${D.JOB.bonus} phút`, 1.8);
       beep(523, .12, 'triangle', .06); setTimeout(() => beep(784, .2, 'triangle', .06), 110); openRoad(e);
     } else if (!e.at) { if (near) { e.at = 1; e.left = lost; delete R.buff.speed; delete R.buff.boost; glow('#e8352c', .45); puff(e.x, .5, Math.max(.6, e.z), 8, { s: 'dust', c: ['#5b6270', '#8b93a3'], v: .6, up: .8, g: .2, life: .8, r: .1 }); hint('Sai người!', 2); beep(200, .35, 'triangle', .06, 90); } }
     else if ((e.left -= dt) <= 0) { R.used[e.id] = 0; beep(420, .15, 'triangle', .05, 700); openRoad(e); }
@@ -868,6 +898,7 @@
     list.push({ z: w || R.nar > .3 || Math.abs(R.bend) > .1 ? -3.55 : 0, f: onDeck(() => { if (R.inv > 0 && R.state === 'ride' && Math.floor(R.t * 14) % 2) return; const q = sprite('hero' + R.wear, R.x, 0, .35, { rot: R.dx + R.bend * .13 + (reduce ? 0 : Math.sin(R.t * 22) * .008), y: reduce ? 0 : Math.abs(Math.sin(R.t * 17)) * .012 + jump }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } }) });
     for (const e of R.ents) if (e.done) { if (e.id && e.z > -3) list.push({ z: e.z, f: () => sprite('c_' + e.id, .8, e.z - .3, .4, { rot: Math.sin(R.t * 7) * .05 }) }); } // standing by the way they made
     else if (e.id && !e.dead && !e.done) { const k = ran(e), z = runZ(e); list.push({ z, f: () => sprite('c_' + e.id, lerp(e.from + .25, howOf(e) === 'chase' ? e.x - .38 : e.x, k), z, .4, { y: k < 1 && !reduce ? Math.abs(Math.sin(R.t * 14)) * .05 : 0, rot: k < 1 ? Math.sin(R.t * 14) * .08 : e.at ? Math.sin(R.t * 9) * .05 : 0 }) }); } // the person who was sent
+    if (R.state !== 'home') list.push(...drawPx(1));
     for (const f of R.fx) if (f.burst) list.push({ z: f.z - .1, f: () => burst(f) });
     for (const f of R.fx) if (f.img) list.push({ z: f.z, f: () => sprite(f.img, f.x, f.z, f.dw || .36, { rot: f.soft ? 0 : f.fly * f.a * 7, piv: .5, y: Math.sin(Math.min(1, f.a) * Math.PI) * (f.soft ? .18 : .7), alpha: 1 - Math.max(0, f.a - .7) * 2.4, shadow: 0 }) });
     tops = []; list.sort((a, b) => b.z - a.z).forEach(q => { if (q.z > -3.6) q.f(); }); tops.forEach(f => f());
