@@ -69,11 +69,19 @@ window.DATA = {
     candy: { img: 'candy', how: 'chase', xs: [.5], dw: .44, n: 'Xe kẹo kéo bám đuôi', ok: ['curl'], say: { curl: 'Bớt đi em! Mười ngàn ba cây, không thì thôi!', gym: 'Anh đang kiêng đường mà nó cứ mời...', tank: 'Loa hay ghê, để chú hát một bài!', non: 'Tội nghiệp, bà mua hai chục cây nha.' } },
   },
   // Side routes around an obstacle, one at the second stop and one at the last: over it or under it. The jobs there are skipped, so no bonus minutes either.
+  // Each entrance is locked, and only one person can open it (see LOCKS): never someone who could do the obstacle itself.
   WAYS: {
-    up: { n: 'Cầu vượt', sign: '▲ Cầu vượt 💵 −5', coins: -5, speed: 3, go: 'Lên cầu! Phí 💵 5', out: 'Đổ dốc, chạy nhanh nè!' },
-    down: { n: 'Hầm chui', sign: '▼ Hầm chui', go: 'Xuống hầm! Tối lắm, coi chừng đồ trên đường', out: 'Ra khỏi hầm rồi!' },
+    up: { n: 'Cầu vượt', arrow: '▲', sign: '▲ Cầu vượt 💵 −5', coins: -5, speed: 3, go: 'Lên cầu! Phí 💵 5', out: 'Đổ dốc, chạy nhanh nè!' },
+    down: { n: 'Hầm chui', arrow: '▼', sign: '▼ Hầm chui', go: 'Xuống hầm! Tối lắm, coi chừng đồ trên đường', out: 'Ra khỏi hầm rồi!' },
   },
-  WAY: { at: 20, len: 30 }, // the entrance is this far before the obstacle; how long the side route is
+  // keyed by the person who opens it. n = what is wrong with the gate, say = what each person says there
+  LOCKS: {
+    curl: { n: 'bảo vệ không cho qua', say: { curl: 'Chú bảo vệ ơi, nghe tui nói nè... Đó, mở rồi!', tank: 'Cổng đâu có hư, tại ổng không chịu mở.', non: 'Bà năn nỉ mà ổng lắc đầu hoài.', gym: 'Ổng đô con hơn anh nữa...' } },
+    tank: { n: 'cổng kẹt mô-tơ', say: { tank: 'Vặn con ốc này lại là mở liền!', curl: 'Cô la mà cái máy nó không nghe!', non: 'Bà không rành đồ điện đâu con.', gym: 'Kéo muốn rớt tay mà nó không nhúc nhích!' } },
+    non: { n: 'chó giữ cổng', img: 'dog', say: { non: 'Cún ngoan, bà cho cục xương nè!', curl: 'Cô la, nó sủa lại to hơn!', tank: 'Nó cắn ống quần chú rồi!', gym: 'Anh... anh sợ chó từ nhỏ...' } },
+    gym: { n: 'cổng sắt nặng trịch', say: { gym: 'Kéo một tay là xong!', tank: 'Cổng này đâu có máy cho chú sửa.', non: 'Nặng quá, bà kéo không nổi!', curl: 'Cô kêu nó mở mà nó im re!' } },
+  },
+  WAY: { at: 14, len: 30, rest: 10, again: 3 }, // the entrance is this far before the obstacle; how long the side route is; minutes of rest after opening a gate; minutes until someone who could not open it is back
   // drag = riding speed while something slow or chasing has hold of the rider, tail = minutes it stays with the wrong person, bored = minutes until it leaves by itself
   JOB: { see: 44, slow: .75, drag: .3, tail: 8, bored: 13, stuck: 6, bonus: 3, rest: 20, pay: 3 }, // rest = minutes until someone who did a job right can help again (after a wrong pick they are free once the road opens), see = how far ahead a job shows up, slow = riding speed until someone is sent, stuck = minutes lost with the wrong person, bonus = minutes gained with the right one
   // req = [lowest, highest] strength number it can carry, half-width on the road (road runs -1..1), drawn width, own forward speed
