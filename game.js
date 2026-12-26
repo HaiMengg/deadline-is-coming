@@ -7,7 +7,7 @@
   const pick = (r, a) => a[Math.floor(r() * a.length)];
   const cash = k => '💵 ' + Math.round(k); // money is always written icon first, then the number
   const signed = k => '💵 ' + (k < 0 ? '−' : '+') + Math.abs(Math.round(k));
-  // One real second is one minute on the street clock. clock(order, minutes since setting off) -> "09:12"
+  // One second of riding is one minute on the street clock (DATA.PACE runs both faster). clock(order, minutes since setting off) -> "09:12"
   const two = n => String(n).padStart(2, '0'), clock = (o, t) => { const q = Math.floor(o.start * 60 + t + 1e-6); return two(Math.floor(q / 60) % 24) + ':' + two(q % 60); };
   const mins = t => Math.max(1, Math.ceil(t)) + ' phút';
   function rng(seed) { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h += 0x6d2b79f5; let t = Math.imul(h ^ h >>> 15, 1 | h); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -666,7 +666,7 @@
   const sc = z => CAM / (CAM + z);
   let SX = 0, SY = 0; // how far an overpass has carried the rider sideways and up: the city is drawn that much away
   const onDeck = f => () => { const a = SX, b = SY; SX = SY = 0; f(); SX = a; SY = b; }; // draws things that ride along
-  function P(x, y, z) { x -= SX; y -= SY; const s = sc(z), n = 1 - Math.min(s, 1.67), b = R.bend * n * n * cw * .55; /* capped: nothing behind the camera swings across */ return [cw / 2 + b + (x - R.x * .16 * 1) * half * s, hy + (py - hy) * s - y * half * s, s]; }
+  function P(x, y, z) { x -= SX; y -= SY; const s = sc(z), n = Math.max(0, 1 - s), b = R.bend * n * n * cw * .55; /* only the road ahead bends, never what is level with the rider or behind */ return [cw / 2 + b + (x - R.x * .16 * 1) * half * s, hy + (py - hy) * s - y * half * s, s]; }
   function quad(a, b, c, d, f) { ctx.fillStyle = f; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill(); }
   function strip(x0, x1, z0, z1, f, y = 0) { quad(P(x0, y, z0), P(x1, y, z0), P(x1, y, z1), P(x0, y, z1), f); }
   function sprite(name, x, z, w, o = {}) {
@@ -712,7 +712,7 @@
     }
     const hop = R.ents.find(e => e.done && e.k === 'bridge' && e.z < .3 && e.z > -2.8), jump = hop && !reduce ? Math.sin((.3 - hop.z) / 3.1 * Math.PI) * .22 : 0;
     for (const e of R.ents) if ((e.z > -3.6 || e.t === 'fork') && !!e.way === inside) list.push({ z: e.t === 'hole' ? 99 : e.t === 'fork' ? w ? -3.5 : Math.max(e.z, .05) : e.z, f: () => { ctx.save(); ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); ent(e); ctx.restore(); } });
-    list.push({ z: w ? -3.55 : 0, f: onDeck(() => { if (R.inv > 0 && R.state === 'ride' && Math.floor(R.t * 14) % 2) return; const q = sprite('hero' + R.wear, R.x, 0, .35, { rot: R.dx + (R.nar || 0) * R.bend * .13 + (reduce ? 0 : Math.sin(R.t * 22) * .008), y: reduce ? 0 : Math.abs(Math.sin(R.t * 17)) * .012 + jump }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } }) });
+    list.push({ z: w || R.nar > .3 ? -3.55 : 0, f: onDeck(() => { if (R.inv > 0 && R.state === 'ride' && Math.floor(R.t * 14) % 2) return; const q = sprite('hero' + R.wear, R.x, 0, .35, { rot: R.dx + (R.nar || 0) * R.bend * .13 + (reduce ? 0 : Math.sin(R.t * 22) * .008), y: reduce ? 0 : Math.abs(Math.sin(R.t * 17)) * .012 + jump }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } }) });
     for (const e of R.ents) if (e.done) { if (e.id && e.z > -3) list.push({ z: e.z, f: () => sprite('c_' + e.id, .8, e.z - .3, .4, { rot: Math.sin(R.t * 7) * .05 }) }); } // standing by the way they made
     else if (e.id && !e.dead && !e.done) { const k = ran(e), z = runZ(e); list.push({ z, f: () => sprite('c_' + e.id, lerp(e.from + .25, howOf(e) === 'chase' ? e.x - .38 : e.x, k), z, .4, { y: k < 1 && !reduce ? Math.abs(Math.sin(R.t * 14)) * .05 : 0, rot: k < 1 ? Math.sin(R.t * 14) * .08 : e.at ? Math.sin(R.t * 9) * .05 : 0 }) }); } // the person who was sent
     for (const f of R.fx) if (f.img) list.push({ z: f.z, f: () => sprite(f.img, f.x, f.z, f.dw || .36, { rot: f.soft ? 0 : f.fly * f.a * 7, piv: .5, y: Math.sin(Math.min(1, f.a) * Math.PI) * (f.soft ? .18 : .7), alpha: 1 - Math.max(0, f.a - .7) * 2.4, shadow: 0 }) });
@@ -808,7 +808,7 @@
     const win = (f0, f1, y0, y1, c) => { if (u(f1) > -3.5) quad(P(x, y0, vis(f0)), P(x, y0, u(f1)), P(x, y1, u(f1)), P(x, y1, vis(f0)), c); };
     win(.1, .9, 0, .52, R.sky === 'night' ? '#ffdf94' : '#5c6675');
     for (let y = .86; y + .3 < h; y += .46) { const c = R.sky === 'night' && (id + y * 10 | 0) % 2 ? '#ffdf94' : '#7fa9c4'; win(.14, .4, y, y + .28, c); win(.58, .84, y, y + .28, c); }
-    const aw = AWN[id % 4]; quad(P(x, .68, a), P(x, .68, b), P(x - s * .26, .54, b), P(x - s * .26, .54, a), aw);
+    const aw = AWN[id % 4]; quad(P(x, .68, a), P(x, .68, b), P(x - s * .26 * NW * NW, .54, b), P(x - s * .26 * NW * NW, .54, a), aw);
   }
   const even = z => Math.min(1, 1 / sc(z)); // behind the rider nothing grows any further, so overtakers stay the shipper's size
   const seen = (w, z) => w * (1 + .45 * (1 - sc(Math.max(0, z)))); // draw far things a little bigger than true perspective so they read early
