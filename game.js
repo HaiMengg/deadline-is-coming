@@ -459,6 +459,19 @@
   }
   function hpBar(x, y, w, f) { ctx.fillStyle = '#20242e'; ctx.fillRect(x - w / 2 - 2, y - 9, w + 4, 8); ctx.fillStyle = '#ff5a4a'; ctx.fillRect(x - w / 2, y - 7, w * clamp(f, 0, 1), 4); }
 
+  // Vietnamese flags on the pavement: flat colours like the houses, flying away from the road so they never cover it
+  const STAR = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? .115 : .3; return [Math.cos(a) * q, Math.sin(a) * q]; });
+  function flag(s, z, k) {
+    const p = P(s * 1.3, 0, z), u = half * p[2], top = p[1] - u * 1.62, w = Math.max(1.2, u * .028), H = u * .32, W = H * 1.5, t = reduce ? k : R.t * 4 + k * 2;
+    const at = (a, b) => [p[0] + s * a * W, top + u * .05 + b * H + H * (a * .22 + Math.sin(a * 5.5 - t) * .09 * a)]; // a: along the cloth, b: down it
+    ctx.fillStyle = 'rgba(20,24,34,.18)'; ctx.beginPath(); ctx.ellipse(p[0], p[1], w * 2.6, w, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#e9edf2'; ctx.fillRect(p[0] - w / 2, top, w, p[1] - top); ctx.fillStyle = '#a9b3c1'; ctx.fillRect(p[0] + w * .1, top, w * .4, p[1] - top);
+    const shape = (pts, c) => { ctx.fillStyle = c; ctx.beginPath(); pts.forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](...q)); ctx.closePath(); ctx.fill(); }, n = 10, row = b => Array.from({ length: n + 1 }, (_, i) => at(i / n, b));
+    shape([...row(0), ...row(1).reverse()], '#e3312a');
+    const fold = clamp(t / 5.5 % (TAU / 5.5), 0, 1.2); if (fold < .86) shape([at(fold, 0), at(fold + .14, 0), at(fold + .14, 1), at(fold, 1)], 'rgba(120,10,20,.16)'); // a soft fold running along the cloth
+    shape(STAR.map(([x, y]) => at(.5 + x / 1.5, .5 + y)), '#ffd92e');
+    ctx.fillStyle = '#ffd92e'; ctx.beginPath(); ctx.arc(p[0], top, w * 1.05, 0, TAU); ctx.fill();
+  }
   function cloud(x, y, r, turn) { // a round puff with a bumpy edge: one outline, filled once so the lumps never show through
     ctx.beginPath(); ctx.arc(x, y, r * .85, 0, TAU);
     for (let i = 0; i < 6; i++) { const a = turn + i * TAU / 6, cx = x + Math.cos(a) * r * .72, cy = y + Math.sin(a) * r * .72, c = r * (i % 2 ? .5 : .43); ctx.moveTo(cx + c, cy); ctx.arc(cx, cy, c, 0, TAU); } ctx.fill();
@@ -479,6 +492,7 @@
     const list = [];
     const B = 7, off = R.scroll % B, n0 = Math.floor(R.scroll / B);
     for (let i = 7; i >= -1; i--) { const z = i * B - off; for (const s of [-1, 1]) list.push({ z: z + 3.5, f: () => house(n0 + i, s, z, B) }); }
+    for (let k = Math.floor(R.scroll / 14) + 4; k * 14 - R.scroll > -3.4; k--) { const z = k * 14 - R.scroll; list.push({ z, f: () => flag(k % 2 ? 1 : -1, z, k) }); }
     // zebra crossings and potholes lie flat on the road: painted first, so they never cover the rider
     for (const e of R.ents) if (e.t === 'light' && e.z > -3.6) { ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); for (let x = -.94; x < .9; x += .27) strip(x, x + .15, e.z + .5, e.z + 1.7, '#eef0f4'); strip(-1, 1, e.z, e.z + .16, '#eef0f4'); ctx.globalAlpha = 1; }
     for (const e of R.ents) if (e.z > -3.6) list.push({ z: e.t === 'hole' ? 99 : e.z, f: () => { ctx.save(); ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); ent(e); ctx.restore(); } });
