@@ -70,9 +70,9 @@
   function makeMap(r) {
     let y = .9; const start = [.5, y], parts = [], TALL = .2, LINK = .1; y -= .09;
     for (let i = 0; i < 2; i++) {
-      const J = [.5, y], M = [.5, y - TALL], types = ['short', 'chill', 'alley']; for (let a = 2; a > 0; a--) { const b = Math.floor(r() * (a + 1)); [types[a], types[b]] = [types[b], types[a]]; }
+      const J = [.5, y], M = [.5, y - TALL], types = r() < .5 ? ['short', 'alley'] : ['alley', 'short']; if (r() < .5) types.push('chill'); else types.unshift('chill'); // the long road is never the one straight ahead
       const roads = types.map((type, lane) => {
-        const x = .5 + (lane - 1) * .22, up = type === 'alley' ? [[x, y - .03], [x + .035, y - .07], [x - .035, y - .13], [x, y - .17]] : [], P = [J, ...(lane === 1 ? [] : [[x, y]]), ...up, ...(lane === 1 ? [] : [[x, y - TALL]]), M];
+        const x = .5 + (lane - 1) * { short: .15, chill: .32, alley: .15 }[type], up = type === 'alley' ? [[x, y - .03], [x + .035, y - .07], [x - .035, y - .13], [x, y - .17]] : [], P = [J, ...(lane === 1 ? [] : [[x, y]]), ...up, ...(lane === 1 ? [] : [[x, y - TALL]]), M];
         const len = { short: 100, chill: 168, alley: 82 }[type] + r() * 12; return { type, P, len, seg: share(P, len) };
       });
       y -= TALL + LINK; parts.push({ J, M, roads, next: [.5, y] });
