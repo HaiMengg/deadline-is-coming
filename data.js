@@ -9,11 +9,11 @@ window.DATA = {
   // gap: road units between obstacles (6.3 a second). ease: deadline compared with riding flat out, or time: the deadline itself in minutes.
   // crew: levels with helpers instead of heart boards. rest: minutes of rest after helping, when it is not the usual JOB.rest. jobN: how many jobs, two: the last two at once, ways: side routes, stops: where things stand, as a share of the road.
   LEVELS: [
-    { name: 'Đơn đầu đời', tip: 'Đường thẳng, vắng xe. Vật cản có số nhỏ hơn hoặc bằng số của bạn thì húc, lớn hơn thì né.', cust: 'curl', note: 'Đường vô nhà cô thẳng băng, vắng xe. Cứ từ từ mà chạy nghe con!', start: 9, len: 230, lights: [], turns: 0, pay: 60, need: 0.6, red: .25, gap: 24, bots: 0, ease: 1.25, kinds: ['chicken', 'dog', 'stools', 'barrier'], weather: 'day' },
-    { name: 'Qua khúc cua', tip: 'Giúp xong ai cũng phải nghỉ một lát. Coi trước việc kế để dành đúng người!', crew: ['curl', 'tank', 'non', 'gym'], jobN: 3, stops: { job: [.18, .56, .79], crate: .62 }, hidden: 1, cust: 'gamer', note: 'Qua một khúc cua là tới. Thấy bảng x2 SPEED thì lấy, kẻo dính đèn đỏ!', start: 11, len: 340, lights: [104], turns: 1, pay: 70, need: 0.64, red: .38, gap: 20, bots: .2, time: 52, over: 1, crate: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'barrier'], weather: 'day' },
-    { name: 'Trời đổ mưa', tip: 'Hết người hợp thì mở đường tránh! Trời sắp mưa, nhớ chọn đúng đồ.', crew: ['curl', 'tank', 'non', 'gym'], jobN: 4, two: 1, ways: 1, stops: { job: [.15, .5, .75], gate: .355, crate: .56 }, cust: 'gym', note: 'Chiều nay có mưa đó. Nhớ mặc áo mưa nha em, cảm lạnh là teo cơ!', start: 17, len: 400, lights: [90], turns: 2, pay: 80, need: 0.68, red: .43, gap: 19, bots: .2, time: 57, over: 1, crate: 1, gate: 1, wx: 'rain', kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'barrier', 'tin'], weather: 'dusk' },
-    { name: 'Kim xăng chạm đáy', tip: 'Giúp xong phải nghỉ lâu hơn! Xăng gần hết, tính trước coi để dành ai.', crew: ['curl', 'tank', 'non', 'gym'], rest: 32, ways: 1, stops: { job: [.14, .56, .79], pump: .42, crate: .65, debt: .71 }, hidden: 1, cust: 'non', note: 'Nhà hơi xa, nhớ đổ xăng nha. Đừng dắt bộ như bạn hôm qua!', start: 14, len: 400, lights: [90], turns: 3, pay: 90, need: 0.72, red: .48, gap: 18, bots: .2, time: 63, over: 1, crate: 1, low: .78, debt: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'aunties', 'barrier', 'tin', 'buffalo'], weather: 'day' },
-    { name: 'Robot Tuyển Dụng', tip: 'Giúp xong phải nghỉ lâu hơn! Coi bản đồ, chọn đường, rồi mới gọi người.', crew: ['curl', 'tank', 'non', 'gym'], rest: 30, map: 1, tank: 900, time: 91, cust: 'tank', note: 'Đầu hẻm có con robot tuyển dụng. Né hết giấy nó ném là nó nản à!', start: 19, len: 400, lights: [], turns: 0, pay: 110, need: 0.75, red: .45, gap: 20, bots: .22, ease: 1, boss: 'bossHR', kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'aunties', 'barrier', 'tin', 'buffalo'], weather: 'night' },
+    { name: 'Đơn đầu đời', tip: 'Kéo ngang để lái. Số lớn hơn thì né!', cust: 'curl', note: 'Đường vô nhà cô thẳng băng, vắng xe. Cứ từ từ mà chạy nghe con!', start: 9, len: 230, lights: [], turns: 0, pay: 60, need: 0.6, red: .25, gap: 24, bots: 0, ease: 1.25, kinds: ['chicken', 'dog', 'stools', 'barrier'], weather: 'day' },
+    { name: 'Qua khúc cua', tip: 'Giúp xong phải nghỉ. Để dành đúng người!', crew: ['curl', 'tank', 'non', 'gym'], jobN: 3, stops: { job: [.18, .56, .79], crate: .62 }, hidden: 1, cust: 'gamer', note: 'Qua một khúc cua là tới. Thấy bảng x2 SPEED thì lấy, kẻo dính đèn đỏ!', start: 11, len: 340, lights: [104], turns: 1, pay: 70, need: 0.64, red: .38, gap: 20, bots: .2, time: 52, over: 1, crate: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'barrier'], weather: 'day' },
+    { name: 'Trời đổ mưa', tip: 'Hết người hợp? Mở đường tránh!', crew: ['curl', 'tank', 'non', 'gym'], jobN: 4, two: 1, ways: 1, stops: { job: [.15, .5, .75], gate: .355, crate: .56 }, cust: 'gym', note: 'Chiều nay có mưa đó. Nhớ mặc áo mưa nha em, cảm lạnh là teo cơ!', start: 17, len: 400, lights: [90], turns: 2, pay: 80, need: 0.68, red: .43, gap: 19, bots: .2, time: 57, over: 1, crate: 1, gate: 1, wx: 'rain', kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'barrier', 'tin'], weather: 'dusk' },
+    { name: 'Kim xăng chạm đáy', tip: 'Xăng gần hết! Nghỉ cũng lâu hơn.', crew: ['curl', 'tank', 'non', 'gym'], rest: 32, ways: 1, stops: { job: [.14, .56, .79], pump: .42, crate: .65, debt: .71 }, hidden: 1, cust: 'non', note: 'Nhà hơi xa, nhớ đổ xăng nha. Đừng dắt bộ như bạn hôm qua!', start: 14, len: 400, lights: [90], turns: 3, pay: 90, need: 0.72, red: .48, gap: 18, bots: .2, time: 63, over: 1, crate: 1, low: .78, debt: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'aunties', 'barrier', 'tin', 'buffalo'], weather: 'day' },
+    { name: 'Robot Tuyển Dụng', tip: 'Chọn đường trước, gọi người sau!', crew: ['curl', 'tank', 'non', 'gym'], rest: 30, map: 1, tank: 900, time: 91, cust: 'tank', note: 'Đầu hẻm có con robot tuyển dụng. Né hết giấy nó ném là nó nản à!', start: 19, len: 400, lights: [], turns: 0, pay: 110, need: 0.75, red: .45, gap: 20, bots: .22, ease: 1, boss: 'bossHR', kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'aunties', 'barrier', 'tin', 'buffalo'], weather: 'night' },
   ],
   STORY: [
     'Ra trường! Bằng Cử nhân IT, bốn năm thức đêm sửa bug. Tương lai rực rỡ đang chờ...',
@@ -72,22 +72,22 @@ window.DATA = {
     candy: { img: 'candy', how: 'chase', xs: [.5], dw: .44, n: 'Xe kẹo kéo bám đuôi', ok: ['curl'], say: { curl: 'Bớt đi em! Mười ngàn ba cây, không thì thôi!', gym: 'Anh đang kiêng đường mà nó cứ mời...', tank: 'Loa hay ghê, để chú hát một bài!', non: 'Tội nghiệp, bà mua hai chục cây nha.' } },
   },
   // Openings: half = how far off the middle the rider may be, a miss only means being stuck. row = the line of robots on the normal road behind an obstacle.
-  SLOT: { half: .13, prize: 3, row: { img: 'bot', dw: .36, half: .17, after: 13, n: 'Robot xếp hàng, lách qua khe!' } },
+  SLOT: { half: .13, prize: 3, row: { img: 'bot', dw: .36, half: .17, after: 13, n: 'Lách qua khe!' } },
   // Levels with `map`: a new map each time, with two junctions. Three roads leave each one and meet again.
   // The red road has a job for one person; that same person is the only one who can open the alley at the other junction.
   // chill.len: how long the easy road is; taking it twice has to end in a late delivery
   // alley turns, job: where its square corners and its roadblock are, when it goes straight ahead and when it starts to the side; see: from how far the roadblock shows
   // alley: a bend every so many road units, how far it swings to each side (radians), and how hard that pushes the rider to the outside (bend x push)
   ROADS: {
-    short: { n: 'Đường đỏ', c: '#e8453a', d: 'ngắn mà đông, có việc chặn đường', go: 'Đường đông! Ngắn nhưng lắm thứ chặn.' },
-    chill: { n: 'Đường xanh', c: '#2fa866', len: 168, d: 'vắng mà dài, đi hai lần là trễ', go: 'Đường vắng, cứ thong thả. Hơi xa nha!' },
-    alley: { n: 'Hẻm tím', c: '#9a5be0', every: 13, swing: .7, bend: 1.35, push: .26, turns: [[20, 31, 43, 54], [31, 42]], job: [77, 67], see: 28, d: 'tắt, hẹp, quẹo liên tục, có cổng khóa và việc chặn đường', go: 'Hẻm nhỏ xíu! Lách lẹ tay nha!' },
+    short: { n: 'Đường đỏ', c: '#e8453a', d: 'ngắn mà đông, có việc chặn đường' },
+    chill: { n: 'Đường xanh', c: '#2fa866', len: 168, d: 'vắng mà dài, đi hai lần là trễ' },
+    alley: { n: 'Hẻm tím', c: '#9a5be0', every: 13, swing: .7, bend: 1.35, push: .26, turns: [[20, 31, 43, 54], [31, 42]], job: [77, 67], see: 28, d: 'tắt, hẹp, quẹo liên tục, có cổng khóa và việc chặn đường' },
   },
   // Side routes around an obstacle, one at the second stop and one at the last: over it or under it. A real shortcut: the jobs there are skipped.
   // Each entrance is locked, and only one person can open it (see LOCKS): never someone who could do the obstacle itself.
   WAYS: {
-    up: { n: 'Cầu vượt', arrow: '▲', sign: '▲ Cầu vượt 💵 −5', coins: -5, speed: 3, go: 'Lên cầu! Phí 💵 5', out: 'Đổ dốc, chạy nhanh nè!' },
-    down: { n: 'Hầm chui', arrow: '▼', sign: '▼ Hầm chui', go: 'Xuống hầm! Tối lắm, coi chừng đồ trên đường', out: 'Ra khỏi hầm rồi!' },
+    up: { n: 'Cầu vượt', arrow: '▲', sign: '▲ Cầu vượt 💵 −5', coins: -5, speed: 3, go: 'Lên cầu! 💵 −5' },
+    down: { n: 'Hầm chui', arrow: '▼', sign: '▼ Hầm chui', go: 'Xuống hầm!' },
   },
   // keyed by the person who opens it. n = what is wrong with the gate, say = what each person says there
   LOCKS: {
@@ -129,12 +129,12 @@ window.DATA = {
   // buff = [name, seconds], time = street minutes (real seconds), coins = thousands, hp = hearts.
   PHEW: ['Kịp rồi, may ghê!', 'Hú hồn, xém dính đèn đỏ!', 'Đèn xanh thương mình!', 'Nhanh hơn deadline một giây!', 'Tổ nghề shipper độ!', 'Trộm vía, qua lọt!'], // said when the rider just makes the green
   BOARDS: {
-    shortcut: { big: 'ĐƯỜNG TẮT', up: 'Chạy nhanh 8 giây', down: 'Mất 2 ❤️', n: 'Hẻm nhỏ, xóc muốn rớt tim!', buff: ['speed', 8], hp: -2 },
-    mend: { big: 'NƯỚC MÍA', up: 'Thêm 2 ❤️', down: 'Bớt 5 phút', n: 'Nước mía giải cứu thế giới!', hp: 2, time: -5 },
-    helmet: { big: 'MUA MŨ', up: '+1 🛡️', down: '💵 −4', n: 'Đội mũ vào, an toàn là bạn!', shield: 1, coins: -4 },
-    beg: { big: 'XIN THÊM GIỜ', up: 'Thêm 10 phút', down: '💵 −5', n: 'Khách ừ, nhưng trừ tiền tip!', time: 10, coins: -5 },
-    ride: { big: 'CHỞ KÉ', up: '💵 +10', down: 'Chạy chậm 5 giây', n: 'Anh này nặng hơn trong hình!', coins: 10, buff: ['jam', 5] },
-    fuel: { big: 'ĐỔ XĂNG', up: 'Đầy bình xăng', down: '💵 −3', n: 'Xăng lại tăng giá, nhưng đầy bình!', fuel: 1, coins: -3 }, // only offered when the tank is low
+    shortcut: { big: 'ĐƯỜNG TẮT', up: 'Chạy nhanh 8 giây', down: 'Mất 2 ❤️', buff: ['speed', 8], hp: -2 },
+    mend: { big: 'NƯỚC MÍA', up: 'Thêm 2 ❤️', down: 'Bớt 5 phút', hp: 2, time: -5 },
+    helmet: { big: 'MUA MŨ', up: '+1 🛡️', down: '💵 −4', shield: 1, coins: -4 },
+    beg: { big: 'XIN THÊM GIỜ', up: 'Thêm 10 phút', down: '💵 −5', time: 10, coins: -5 },
+    ride: { big: 'CHỞ KÉ', up: '💵 +10', down: 'Chạy chậm 5 giây', coins: 10, buff: ['jam', 5] },
+    fuel: { big: 'ĐỔ XĂNG', up: 'Đầy bình xăng', down: '💵 −3', fuel: 1, coins: -3 }, // only offered when the tank is low
     // weather boards: only one side suits the sky
     coat: { wx: 1, good: 1, big: 'ÁO MƯA' }, shades: { wx: 1, big: 'KÍNH RÂM' }, icecream: { wx: 1, big: 'CÂY KEM' },
     tea: { wx: 1, good: 1, big: 'TRÀ ĐÁ + NÓN' }, puffer: { wx: 1, big: 'ÁO PHAO' }, hotpot: { wx: 1, big: 'LẨU CAY' },
@@ -143,14 +143,14 @@ window.DATA = {
   BUFFS: { boost: ['x2 SPEED', 1], half: ['/2 SPEED', 0], speed: ['Chạy nhanh', 1], jam: ['Chạy chậm', 0], broken: ['Xe hư', 0], sick: ['Cảm lạnh', 0], sun: ['Say nắng', 0], cold: ['Lạnh cóng', 0] },
   POWER: n => ({ add: n, big: `${n > 0 ? '+' : '−'}${Math.abs(n)} ❤️` }),
   WALLS: {
-    buffalo: { n: 'Đàn trâu', win: 'Bòoo. Đường này của tụi tui.', bye: 'Đàn trâu về ruộng hết!' },
-    tin: { n: 'Đoàn xe tôn', win: 'Húc nữa đi em, tôn dày lắm.', bye: 'Đoàn xe tôn dạt vô lề!' },
-    barrier: { n: 'Rào công trình', win: 'Công trình này tới 2045 mới xong.', bye: 'Công trình nghiệm thu gấp!' },
+    buffalo: { n: 'Đàn trâu', win: 'Bòoo. Đường này của tụi tui.' },
+    tin: { n: 'Đoàn xe tôn', win: 'Húc nữa đi em, tôn dày lắm.' },
+    barrier: { n: 'Rào công trình', win: 'Công trình này tới 2045 mới xong.' },
   },
   WEATHER: {
-    rain: { n: 'có mưa', right: 'coat', wrong: ['shades', 'icecream', 'shorts'], wear: 'Rain', ill: 'sick', say: 'Trời đổ mưa! Chọn đồ cho hợp nha.', ok: 'Khô ráo! Khách khen chuyên nghiệp, 💵 +2', bad: 'Ướt như chuột lột, cảm lạnh rồi!', moan: ['Hắt xì!', 'Hắt... hắt... XÌ!', 'Sụt sịt... biết vậy mặc áo mưa.'] },
-    heat: { n: 'nắng gắt', right: 'tea', wrong: ['puffer', 'hotpot'], wear: 'Heat', ill: 'sun', say: 'Nắng 42 độ! Chọn đồ cho hợp nha.', ok: 'Mát rượi! Hàng cũng mát, 💵 +2', bad: 'Say nắng rồi, nhìn đâu cũng thấy bug!', moan: ['Nóng quá... quay quay...', 'Ủa sao có hai con đường?', 'Mình tan chảy rồi...'] },
-    cold: { n: 'trở lạnh', right: 'sweater', wrong: ['shorts', 'icecream', 'shades'], wear: 'Cold', ill: 'cold', say: 'Gió mùa về! Chọn đồ cho hợp nha.', ok: 'Ấm như có người yêu, 💵 +2', bad: 'Lạnh cóng tay, vặn ga không nổi!', moan: ['Cầm... cập... cầm... cập...', 'Răng đánh nhịp luôn rồi!', 'Lạnh hơn tin nhắn của HR...'] },
+    rain: { n: 'có mưa', right: 'coat', wrong: ['shades', 'icecream', 'shorts'], wear: 'Rain', ill: 'sick', say: 'Trời mưa! Chọn đồ.', ok: 'Khô ráo! 💵 +2', bad: 'Cảm lạnh rồi!', moan: ['Hắt xì!', 'Hắt... hắt... XÌ!', 'Sụt sịt... biết vậy mặc áo mưa.'] },
+    heat: { n: 'nắng gắt', right: 'tea', wrong: ['puffer', 'hotpot'], wear: 'Heat', ill: 'sun', say: 'Nắng gắt! Chọn đồ.', ok: 'Mát rượi! 💵 +2', bad: 'Say nắng rồi!', moan: ['Nóng quá... quay quay...', 'Ủa sao có hai con đường?', 'Mình tan chảy rồi...'] },
+    cold: { n: 'trở lạnh', right: 'sweater', wrong: ['shorts', 'icecream', 'shades'], wear: 'Cold', ill: 'cold', say: 'Trời lạnh! Chọn đồ.', ok: 'Ấm áp! 💵 +2', bad: 'Lạnh cóng rồi!', moan: ['Cầm... cập... cầm... cập...', 'Răng đánh nhịp luôn rồi!', 'Lạnh hơn tin nhắn của HR...'] },
   },
   // hp = how many throws you must dodge before it gives up
   BOSSES: {

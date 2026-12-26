@@ -295,12 +295,14 @@
   function idle() { newRide(makeLevel(sel), { ev: [], pz: null }); R.state = 'home'; } // the bike cruising behind the home screen
   function startRide(o) {
     newRide(o, plan(o));
-    hideSheet(); show('ride'); resize(); hudAt = 0; hint(o.n > 1 ? `Level ${o.n}: ${o.tip}` : 'Kéo ngang để lái. Số lớn hơn số của bạn thì né!', 4.5); $('buffs').innerHTML = '';
+    hideSheet(); show('ride'); resize(); hudAt = 0; hint(o.tip, 4); $('buffs').innerHTML = '';
     beep(180, .3, 'sawtooth', .03, 420);
   }
   let hintT = 0;
-  function hint(t, s = 2) { $('hint').innerHTML = icons(t); $('hint').classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => $('hint').classList.remove('on'), s * 1000); }
+  function hint(t, s = 2) { $('hint').innerHTML = icons(t); $('hint').classList.add('on'); clearTimeout(hintT); hintT = setTimeout(hush, s * 1000); }
+  function hush() { $('hint').classList.remove('on'); }
 
+  const murmur = (e, t, d) => { if (!R.bubbles.length && Math.random() < .35) say(e, t, d); }; // small talk from the street: now and then, one at a time
   const say = (e, t, d = 1.9) => { if (R.bubbles.length < 2 && !(e.t === 'e' && R.ents.some(g => (g.t === 'gate' || g.t === 'pow' || g.t === 'job' || g.t === 'wall') && g.z > 0 && g.z < 24))) R.bubbles.push({ e, t, d }); };
   const pop = (t, x, z, c = '#fff', y = .5) => R.fx.push({ t, x, z, y, c, a: 0 });
   const OUCH = ['Không sao... chắc vậy!', 'Ui, cái lưng của tui!', 'Đau hơn bị HR từ chối!', 'Fix sau, giao trước!'];
@@ -309,7 +311,7 @@
   function crash(e, why) {
     if (R.inv > 0 || R.state !== 'ride') return;
     R.inv = 1.3; R.shake = reduce ? 0 : .35;
-    if (R.shield > 0) { R.shield--; hint('🛡️ chặn rồi, không mất ❤️!', 1.6); beep(500, .2, 'triangle', .06, 250); return; }
+    if (R.shield > 0) { R.shield--; hint('🛡️ chặn rồi!', 1.4); beep(500, .2, 'triangle', .06, 250); return; }
     R.slow = 1.2; R.hits++; const lost = bump(); R.pow -= lost; beep(150, .22, 'sawtooth', .06, 70); pop(`−${lost} ❤️`, R.x, 0, '#ffb3a8', .95);
     if (why) hint(why, 1.8);
     if (R.pow <= 0) { hudAt = 0; hud(); return finish(false); }
@@ -325,22 +327,22 @@
     if (b.buff) { delete R.buff[{ jam: 'speed', speed: 'jam' }[b.buff[0]]]; R.buff[b.buff[0]] = b.buff[1]; }
     if (b.time) R.extra += b.time; if (b.coins) R.coins += b.coins; if (b.fuel) R.fuel = 1; if (b.shield) R.shield = Math.min(2, R.shield + 1);
     if (b.hp) mend(b.hp);
-    pop(b.up, R.x, 1, '#b8ffcb', .9); hint(b.n, 2); beep(520, .2, 'triangle', .06, 1000);
+    pop(b.up, R.x, 1, '#b8ffcb', .9); beep(520, .2, 'triangle', .06, 1000);
   }
   function pickPower(op) {
     const was = R.pow, up = op.add > 0; R.pow = add(was, op.add); R.path.push(op.big);
     pop(`❤️ ${was} → ${R.pow}`, R.x, 1, up ? '#ffe08a' : '#ffb3a8', .9); beep(up ? 520 : 300, .22, 'triangle', .06, up ? 700 + Math.min(900, R.pow * 40) : 160);
   }
   function breakWall(e) {
-    e.dead = 1; const w = D.WALLS[e.k];
+    e.dead = 1;
     if (R.pow < e.need) { R.shake = reduce ? 0 : .5; beep(140, .5, 'sawtooth', .08, 50); return finish(false, true); }
-    R.wall = null; R.pz.open = 1; R.coins += 4; R.inv = Math.max(R.inv, .8); R.shake = reduce ? 0 : .3; hint(w.bye, 2.2); beep(200, .35, 'square', .06, 900);
+    R.wall = null; R.pz.open = 1; R.coins += 4; R.inv = Math.max(R.inv, .8); R.shake = reduce ? 0 : .3; beep(200, .35, 'square', .06, 900);
     [-.66, 0, .66].forEach((x, i) => R.fx.push({ img: e.k, x, z: 1.2, fly: i === 1 ? .4 : x < 0 ? -1 : 1, a: 0, y: 0, dw: .7 })); pop('PHÁ CHỐT! 💵 +4', R.x, 1, '#b8ffcb', 1);
   }
   function defeat(e, k) { // things go flying, people and animals just hop aside
     e.dead = 1; R.coins += k.coin * .25; beep(420 + Math.random() * 160, .07, 'square', .025, 760);
     R.fx.push({ img: e.k, x: e.x, z: e.z, fly: e.x < R.x ? -1 : 1, soft: k.alive, a: 0, y: 0, dw: k.dw });
-    if (e.k !== 'bot' || Math.random() < .25) R.fx.push({ t: pick(Math.random, k.bye), x: e.x, z: e.z, y: k.dw + .45, c: '#fff', a: 0 });
+    if (Math.random() < .25) R.fx.push({ t: pick(Math.random, k.bye), x: e.x, z: e.z, y: k.dw + .45, c: '#fff', a: 0 });
   }
 
   const jobs = () => R.ents.filter(e => e.t === 'job' && !e.dead && !e.done && !e.skip), howOf = e => (D.JOBS[e.k] || {}).how, tails = e => howOf(e) === 'slow' || howOf(e) === 'chase'; // tails: hold the rider back without stopping them
@@ -357,19 +359,19 @@
     e.tried = 1; const d = Math.abs(R.x - slotX(e)), S = D.SLOT;
     if (d < (e.t === 'row' ? S.row.half : S.half)) {
       if (e.t === 'job') { e.skip = 1; R.did.push(e.k); allDone(); }
-      R.waited = 0; R.coins += S.prize; pop(`Lách đẹp! 💵 +${S.prize}`, R.x, 0, '#b8ffcb', .95); hint('Lách qua được luôn! Đỉnh!', 1.8); beep(700, .16, 'triangle', .06, 1300); return true;
+      R.waited = 0; R.coins += S.prize; pop(`Lách đẹp! 💵 +${S.prize}`, R.x, 0, '#b8ffcb', .95); beep(700, .16, 'triangle', .06, 1300); return true;
     }
-    if (e.t === 'row') crash(e, 'Hụt rồi! Khe hẹp quá.'); // a job is never a crash: the rider just waits there, and whoever is sent later still counts in full
+    if (e.t === 'row') crash(e, 'Hụt rồi!'); // a job is never a crash: the rider just waits there, and whoever is sent later still counts in full
     return false;
   }
   const allDone = () => { if (R.did.length >= R.pz.jobs.length) R.pz.open = 1; hudAt = 0; };
   const RUN = .9, ran = e => clamp((R.t - e.sent) / RUN, 0, 1), runZ = e => lerp(.2, howOf(e) === 'chase' ? -.75 : Math.max(.7, e.z - .9), ran(e)); // the helper's way from the bike to the job
   function assign(id) { // tapped a person: they run ahead to the job
     if (!R || R.state !== 'ride' || !R.o.crew || away(id)) return;
-    const e = waiting(), h = D.CREW[id], busy = R.ents.find(q => (q.t === 'fork' || q.t === 'junc') && q.id && !q.told) || jobs().find(q => q.id && !(q.told && R.t - q.told > .7));
-    if (!e) { hint(`Chưa có việc cho ${h.n}. Để dành nha!`, 1.6); return beep(260, .08, 'triangle', .04); }
-    if (busy) { hint(`Từng người thôi! Đợi ${D.CREW[busy.id].n} tới nơi đã.`, 1.4); return beep(260, .08, 'triangle', .04); }
-    const pump = e.k === 'fuel'; R.used[id] = Infinity; e.id = id; e.sent = R.t; e.from = R.x; hudAt = 0; beep(520, .16, 'triangle', .06, 1000); hint(e.t === 'fork' || e.t === 'junc' ? pump ? `${h.n} chạy tới cây xăng!` : `${h.n} chạy tới mở cổng!` : waiting() ? `${h.n} chạy tới liền! Còn một việc nữa.` : `${h.n} chạy tới liền!`, 1.6);
+    const e = waiting(), busy = R.ents.find(q => (q.t === 'fork' || q.t === 'junc') && q.id && !q.told) || jobs().find(q => q.id && !(q.told && R.t - q.told > .7));
+    if (!e) { hint('Chưa có việc!', 1.4); return beep(260, .08, 'triangle', .04); }
+    if (busy) { hint('Từng người thôi!', 1.4); return beep(260, .08, 'triangle', .04); }
+    R.used[id] = Infinity; e.id = id; e.sent = R.t; e.from = R.x; hudAt = 0; beep(520, .16, 'triangle', .06, 1000); if (e.t === 'job' && waiting()) hint('Còn một việc nữa!', 1.6); else hush(); // the helper is seen running there
   }
   const spread = e => slotted(e) && howOf(e) !== 'gap' ? around(e, wide1(e)) : D.JOBS[e.k].xs ? D.JOBS[e.k].xs.map(x => e.x + x) : e.side ? [-.24, .24].map(x => e.x + x) : e.thin ? [-.29, .29] : [-.66, 0, .66]; // where the drawings of one job stand
   const wide1 = e => D.JOBS[e.k].dw || (e.side ? .44 : e.thin ? .54 : .62);
@@ -384,23 +386,23 @@
     const fresh = slotted(e) && !e.id && !e.tried && (tails(e) ? e.on : e.z < 1.5); if (fresh && slip(e)) return; if (R.state !== 'ride') return;
     const tail = tails(e), near = tail ? !!e.on : e.z < 1.5, j = D.JOBS[e.k], lost = tail ? D.JOB.tail : D.JOB.stuck;
     if (tail && !e.id) {
-      if (near && !R.waited) { R.waited = 1; hint(`${j.n}, chạy không nổi! Giao cho ai?`, 4); beep(200, .3, 'triangle', .06, 110); }
-      if (near && (e.idle = (e.idle || 0) + dt) > D.JOB.bored) { R.waited = 0; hint('Chán rồi, tự bỏ đi luôn!', 2); openRoad(e); }
+      if (near && !R.waited) { R.waited = 1; hint('Giao cho ai?', 3); beep(200, .3, 'triangle', .06, 110); }
+      if (near && (e.idle = (e.idle || 0) + dt) > D.JOB.bored) { R.waited = 0; hint('Tự bỏ đi rồi!', 2); openRoad(e); }
       return;
     }
     if (!e.id && near) { // nobody sent: slowly clear it alone, so there is always a way on
-      e.idle = (e.idle || 0) + dt; if (e.idle > D.JOB.self) { R.waited = 0; hint('Tự dọn xong rồi, mệt xỉu!', 2); beep(420, .15, 'triangle', .05, 700); openRoad(e); return; }
+      e.idle = (e.idle || 0) + dt; if (e.idle > D.JOB.self) { R.waited = 0; hint('Tự dọn xong!', 2); beep(420, .15, 'triangle', .05, 700); openRoad(e); return; }
     }
-    if (!e.id) { if (near && !R.waited) { R.waited = 1; hint(R.o.crew.every(away) ? 'Không còn ai rảnh! Đang tự dọn...' : 'Kẹt rồi! Chạm vào một người, không thì tự dọn hơi lâu.', 5); beep(200, .3, 'triangle', .06, 110); } return; }
+    if (!e.id) { if (near && !R.waited) { R.waited = 1; hint(R.o.crew.every(away) ? 'Không ai rảnh, tự dọn...' : 'Kẹt rồi! Chạm vào một người.', 4); beep(200, .3, 'triangle', .06, 110); } return; }
     R.waited = 0; if (ran(e) < 1) return;
     const ok = j.ok.includes(e.id);
-    if (!e.told) { e.told = R.t; R.bubbles = []; say({ x: e.x, get z() { return e.dead ? 3 : runZ(e); }, h: .72 }, j.say[e.id], 2.8); if (!ok) { hint('Hình như sai người rồi...', 2.2); beep(260, .3, 'triangle', .06, 120); } }
+    if (!e.told) { e.told = R.t; R.bubbles = []; say({ x: e.x, get z() { return e.dead ? 3 : runZ(e); }, h: .72 }, j.say[e.id], 2.8); if (!ok) beep(260, .3, 'triangle', .06, 120); }
     if (ok) {
       if (R.t - e.told < .7) return;
-      spend(e.id, D.JOB.rest); R.right++; R.extra += D.JOB.bonus; hint(`Đúng người đúng việc! Thêm ${D.JOB.bonus} phút`, 2.2);
+      spend(e.id, D.JOB.rest); R.right++; R.extra += D.JOB.bonus; hint(`Đúng người! +${D.JOB.bonus} phút`, 1.8);
       beep(523, .12, 'triangle', .06); setTimeout(() => beep(784, .2, 'triangle', .06), 110); openRoad(e);
-    } else if (!e.at) { if (near) { e.at = 1; e.left = lost; delete R.buff.speed; delete R.buff.boost; hint(tail ? `Sai người, chạy chậm thêm ${lost} phút` : `Sai người, kẹt ${lost} phút`, 3); beep(200, .35, 'triangle', .06, 90); } }
-    else if ((e.left -= dt) <= 0) { R.used[e.id] = 0; hint('Xong rồi, chạy lẹ lên!', 1.6); beep(420, .15, 'triangle', .05, 700); openRoad(e); }
+    } else if (!e.at) { if (near) { e.at = 1; e.left = lost; delete R.buff.speed; delete R.buff.boost; hint('Sai người!', 2); beep(200, .35, 'triangle', .06, 90); } }
+    else if ((e.left -= dt) <= 0) { R.used[e.id] = 0; beep(420, .15, 'triangle', .05, 700); openRoad(e); }
   }
 
   // ---------- ride: side routes ----------
@@ -409,21 +411,21 @@
   const faces = e => R.x * e.side > .6; // lined up with the entrance
   function takeWay(e) {
     const w = D.WAYS[e.k]; R.way = e; e.taken = 1; R.waited = 0; R.inv = 0; hudAt = 0;
-    e.missed = jobs().map(q => D.JOBS[q.k].n.toLowerCase());
+    e.missed = jobs().length;
     for (const q of jobs()) { if (q.id) R.used[q.id] = 0; q.id = null; q.skip = 1; R.did.push(q.k); } // anyone already sent comes back
     if (R.did.length === R.pz.jobs.length) R.pz.open = 1;
     R.ents.forEach(q => { if (q.t === 'over') q.dead = 1; });
-    if (w.coins) R.coins += w.coins; hint(w.go, 2.4); beep(420, .35, 'triangle', .06, e.k === 'up' ? 900 : 180);
+    if (w.coins) R.coins += w.coins; hint(w.go, 1.8); beep(420, .35, 'triangle', .06, e.k === 'up' ? 900 : 180);
     if (e.k === 'down') { const s = R.r() < .5 ? -1 : 1; R.ents.push({ t: 'hole', way: 1, x: -s * .45, z: 11, born: -9 }, { t: 'e', way: 1, k: 'cart', x: s * .4, x0: s * .4, z: 20, req: R.pow + 3, ph: 0, born: -9 }); }
   }
   function openGate(e, last) { // someone was sent to the gate: the right person opens it, anyone else is soon back. last: the rider is already there, so it opens at once
     if (!e.id || !last && ran(e) < 1) return; const L = e.k === 'fuel' ? D.PUMP : D.LOCKS[e.lock], id = e.id;
-    if (!e.told) { e.told = R.t; R.bubbles = []; const at = { x: e.x, get z() { return Math.max(.7, e.z - .9); }, h: .72 }; say(at, L.say[id], 2.4); if (id !== e.lock) { hint('Hình như sai người rồi...', 2); beep(260, .3, 'triangle', .06, 120); } }
+    if (!e.told) { e.told = R.t; R.bubbles = []; const at = { x: e.x, get z() { return Math.max(.7, e.z - .9); }, h: .72 }; say(at, L.say[id], 2.4); if (id !== e.lock) { hint('Sai người!', 2); beep(260, .3, 'triangle', .06, 120); } }
     if (!last && R.t - e.told < .6) return;
     const ok = id === e.lock; if (ok) spend(id, D.WAY.rest); else { R.span[id] = D.WAY.again; R.used[id] = R.clk + D.WAY.again; } e.id = null; e.told = 0; hudAt = 0;
     R.fx.push({ img: 'c_' + id, x: e.x, z: Math.max(.7, e.z - .9), fly: e.x < 0 ? 1 : -1, soft: 1, a: 0, y: 0, dw: .4 });
-    if (ok && e.k === 'fuel') { e.open = 1; R.fuel = 1; pop('Đầy bình!', R.x, 0, '#b8ffcb', .95); hint('Sửa xong máy bơm, đổ đầy bình!', 2.4); beep(523, .12, 'triangle', .06); setTimeout(() => beep(784, .2, 'triangle', .06), 110); }
-    else if (ok) { e.open = 1; hint(e.t === 'junc' ? 'Cổng hẻm mở rồi! Lái vô hướng đó đi.' :`Mở được rồi! Lái sát mép ${e.side > 0 ? 'phải' : 'trái'} để ${e.k === 'up' ? 'lên cầu' : 'xuống hầm'}.`, 3); beep(523, .12, 'triangle', .06); setTimeout(() => beep(784, .2, 'triangle', .06), 110); }
+    if (ok && e.k === 'fuel') { e.open = 1; R.fuel = 1; pop('Đầy bình!', R.x, 0, '#b8ffcb', .95); beep(523, .12, 'triangle', .06); setTimeout(() => beep(784, .2, 'triangle', .06), 110); }
+    else if (ok) { e.open = 1; hint(e.t === 'junc' ? 'Mở hẻm rồi!' : `Mở rồi! Lái sát mép ${e.side > 0 ? 'phải' : 'trái'}.`, 2.4); beep(523, .12, 'triangle', .06); setTimeout(() => beep(784, .2, 'triangle', .06), 110); }
   }
   // ---------- ride: junctions on a map level ----------
   const laneOf = () => R.x < -.33 ? 0 : R.x > .33 ? 2 : 1;
@@ -437,15 +439,15 @@
     shape();
     if (q.type !== 'short') { R.did.push(R.o.jobs[e.i * 2]); allDone(); } // that job is on a road not taken
     R.ev.push(...roadside(R.o, e.i, q.type, at, q.len, d), ...stretch(R.o, e.i + 1, end)); if (!e.i) R.ev.push({ s: end + COMMON[1], t: 'junc', i: 1 });
-    hint(shut ? 'Cổng hẻm còn khóa! Đành đi đường xanh.' : `<b class="ask">${w.n}</b>${w.go}`, 2.6); beep(520, .2, 'triangle', .06, 900);
+    hint(shut ? 'Hẻm còn khóa! Đi đường xanh.' : w.n, 2); beep(520, .2, 'triangle', .06, 900);
   }
   function onWay() { // keep the rider on the slope, and let them off at the end
     const e = R.way, k = rise(e, R.dist);
     if (e.k === 'up') { const c = e.side * EDGE * (1 - k); R.tx = clamp(R.tx, c - .16, c + .16); }
     if (R.dist < e.s0 + D.WAY.len) return;
     const w = D.WAYS[e.k]; R.way = null; R.ents.forEach(q => { if (q.way || (q.t !== 'end' && q.t !== 'light' && q.t !== 'pad' && q.z < 6)) q.dead = 1; }); // nothing right under the wheels
-    if (w.speed) R.buff.speed = w.speed; if (e.missed.length) { R.extra += D.WAY.bonus; pop(`+${D.WAY.bonus} phút`, R.x, 1, '#b8ffcb', .9); }
-    hint(e.missed.length ? `<b class="ask">Đi tắt, thêm ${D.WAY.bonus} phút!</b>Né được ${e.missed.join(' và ')}` : w.out, 3); beep(520, .2, 'triangle', .06, 1000);
+    if (w.speed) R.buff.speed = w.speed; if (e.missed) { R.extra += D.WAY.bonus; pop(`+${D.WAY.bonus} phút`, R.x, 1, '#b8ffcb', .9); }
+    beep(520, .2, 'triangle', .06, 1000);
   }
 
   let gid = 0;
@@ -457,27 +459,27 @@
     else if (v.t === 'horde') for (let i = 0; i < v.n; i++) R.ents.push({ t: 'e', k: 'bot', x: clamp(v.x + (i % 3 - 1) * .34 + R.r() * .06, -.88, .88), z: z + Math.floor(i / 3) * 2.2, req: 1, ph: R.r() * 6, x0: 0, mute: i });
     else if (v.t === 'hole') R.ents.push({ t: 'hole', x: v.x, z });
     else if (v.t === 'wx') { const w = D.WEATHER[R.o.wx]; R.sky = R.o.wx; R.flash = 1; hint(w.say, 3.2); beep(140, .5, 'sawtooth', .04, 80); }
-    else if (v.t === 'pow') { R.ents.push({ t: 'pow', z, g: v.g, x: 0 }); if (!R.path.length) hint(`Gom đủ ❤️ ${R.pz.need} để phá ${D.WALLS[R.pz.wall].n.toLowerCase()} cuối đường!`, 4); }
+    else if (v.t === 'pow') { R.ents.push({ t: 'pow', z, g: v.g, x: 0 }); if (!R.path.length) hint(`Gom ❤️ ${R.pz.need} để phá chốt!`, 3); }
     else if (v.t === 'job') {
       const two = v.k.length > 1; hudAt = 0; v.k.forEach((k, i) => { const side = two ? i * 2 - 1 : 0; R.ents.push({ t: 'job', thin: v.thin, z: D.JOBS[k].how === 'chase' ? -3.3 : z, x: side * .5, side, k, ph: Math.random() * 6.3 }); });
       if (v.way) { const side = R.r() < .5 ? -1 : 1; R.ents.push({ t: 'fork', k: v.way, lock: v.lock, side, x: side * .42, z: z - D.WAY.at, s0: R.dist + z - D.WAY.at }); }
-      hint((two ? 'Hai việc cùng lúc! Lái về phía việc nào thì giao việc đó.' : `${D.JOBS[v.k[0]].n}! Giao cho ai?`) + (v.way ? `<br>Muốn né thì lái qua ${v.way === 'up' ? 'cầu vượt' : 'hầm chui'}, nhờ người mở cổng.` : !two && !v.thin && D.JOBS[v.k[0]].slot ? '<br>Hoặc canh khe hở mà lách!' : ''), two || v.way ? 4.5 : 3.5); beep(330, .2, 'triangle', .05, 440); if (two) setTimeout(() => beep(440, .2, 'triangle', .05, 560), 160);
+      hint((two ? 'Hai việc! Lái về phía muốn giao.' : 'Giao cho ai?') + (v.way ? ` Hoặc mở ${v.way === 'up' ? 'cầu vượt' : 'hầm chui'}!` : !two && !v.thin && D.JOBS[v.k[0]].slot ? ' Hoặc lách khe!' : ''), two || v.way ? 3.5 : 2.5); beep(330, .2, 'triangle', .05, 440); if (two) setTimeout(() => beep(440, .2, 'triangle', .05, 560), 160);
     }
-    else if (v.t === 'wall') { R.wall = { t: 'wall', k: R.pz.wall, need: R.pz.need, z, x: 0 }; R.ents.push(R.wall); hint(R.pow >= R.pz.need ? 'Đủ ❤️ rồi, phá thôi!' : 'Chưa đủ ❤️ rồi...', 2.4); beep(120, .5, 'sawtooth', .05, 90); }
+    else if (v.t === 'wall') { R.wall = { t: 'wall', k: R.pz.wall, need: R.pz.need, z, x: 0 }; R.ents.push(R.wall); hint(R.pow >= R.pz.need ? 'Đủ ❤️, phá thôi!' : 'Thiếu ❤️!', 2); beep(120, .5, 'sawtooth', .05, 90); }
     else if (v.t === 'gate' && v.wx) { const w = D.WEATHER[v.wx], g = [w.right, pick(R.r, w.wrong)]; if (R.r() < .5) g.reverse(); R.ents.push({ t: 'gate', z, g: g.map(k => ({ k })), x: 0, wx: v.wx }); }
     else if (v.t === 'gate') { // a trade: skip sides that make no sense right now
       const ok = Object.keys(D.BOARDS).filter(k => !D.BOARDS[k].wx && k !== 'fuel' && !(k === 'shortcut' && R.pow < 4)), a = v.low ? 'fuel' : pick(R.r, ok), g = [a, pick(R.r, ok.filter(k => k !== a))];
-      if (R.r() < .5) g.reverse(); hint(v.low ? 'Kim xăng sắp chạm đáy. Tính sao đây?' : 'Được cái này, mất cái kia. Chọn một bên!', 2.8); R.ents.push({ t: 'gate', z, g: g.map(k => ({ k })), x: 0 });
+      if (R.r() < .5) g.reverse(); hint(v.low ? 'Sắp hết xăng!' : 'Chọn một bên!', 2); R.ents.push({ t: 'gate', z, g: g.map(k => ({ k })), x: 0 });
     }
     else if (v.t === 'crate') { const c = pick(R.r, ['coffee', 'mend', 'helmet']); R.ents.push({ t: 'crate', x: R.r() < .5 ? -.55 : .55, z, c }); }
-    else if (v.t === 'pump') { const side = R.r() < .5 ? -1 : 1; R.ents.push({ t: 'fork', k: 'fuel', lock: 'tank', side, x: side * .5, z, s0: v.s }); hint(`Cây xăng kìa, mà hư máy bơm!<br>Muốn đổ thì lái sát mép ${side > 0 ? 'phải' : 'trái'} rồi giao người sửa.`, 4.5); beep(330, .2, 'triangle', .05, 440); }
+    else if (v.t === 'pump') { const side = R.r() < .5 ? -1 : 1; R.ents.push({ t: 'fork', k: 'fuel', lock: 'tank', side, x: side * .5, z, s0: v.s }); hint(`Đổ xăng: lái sát mép ${side > 0 ? 'phải' : 'trái'}, gọi người sửa.`, 3.5); beep(330, .2, 'triangle', .05, 440); }
     else if (v.t === 'row') R.ents.push({ t: 'row', x: 0, z, ph: Math.random() * 6.3 });
-    else if (v.t === 'junc') { const roads = R.o.map.parts[v.i].roads, a = roads.findIndex(q => q.type === 'alley'); R.ents.push({ t: 'junc', i: v.i, z, s: v.s, roads, lock: R.o.locks[v.i], x: (a - 1) * .66 }); if (!R.ents.some(e => e.t === 'job' && !e.dead)) hint('Sắp tới ngã ba! Coi bản đồ rồi chọn hướng.', 3.5); beep(440, .2, 'triangle', .05, 660); }
+    else if (v.t === 'junc') { const roads = R.o.map.parts[v.i].roads, a = roads.findIndex(q => q.type === 'alley'); R.ents.push({ t: 'junc', i: v.i, z, s: v.s, roads, lock: R.o.locks[v.i], x: (a - 1) * .66 }); if (!R.ents.some(e => e.t === 'job' && !e.dead)) hint('Ngã ba! Chọn hướng.', 2.5); beep(440, .2, 'triangle', .05, 660); }
     else if (v.t === 'pad') R.ents.push({ t: 'pad', x: 0, fast: v.x, z }); // fast = the side with x2
     else if (v.t === 'light') R.ents.push({ t: 'light', x: 0, z, go: v.go || 5.2, stop: 5.5 });
     else if (v.t === 'debt') R.ents.push({ t: 'debt', x: 0, z: 34, at: 0, c: 0 });
     else if (v.t === 'over') R.ents.push({ t: 'over', k: v.k, z: -2.75, v: .75, x: aimX(v), x0: null, ph: R.r() * 6 });
-    else if (v.t === 'boss') { const b = D.BOSSES[R.o.boss]; R.boss = { t: 'boss', k: R.o.boss, x: 0, z, hp: b.hp, max: b.hp, at: 0, shot: 2.6 }; R.ents.push(R.boss); hint(b.n + ' chặn đường! Né hết giấy là nó nản.', 3); beep(110, .6, 'sawtooth', .05, 90); say(R.boss, b.say, 3); }
+    else if (v.t === 'boss') { const b = D.BOSSES[R.o.boss]; R.boss = { t: 'boss', k: R.o.boss, x: 0, z, hp: b.hp, max: b.hp, at: 0, shot: 2.6 }; R.ents.push(R.boss); hint('Né hết giấy nó ném!', 2.5); beep(110, .6, 'sawtooth', .05, 90); say(R.boss, b.say, 3); }
   }
   // Vehicles from behind mostly pick the rider's line, but never one already taken by another vehicle.
   function aimX(v) { const busy = R.ents.filter(e => e.t === 'over' && e.z < 6).map(e => e.x); let x = v.aim ? clamp(R.x, -.74, .74) : v.x; if (busy.some(b => Math.abs(b - x) < .55)) x = busy[0] > 0 ? -.6 : .6; return x; }
@@ -488,10 +490,10 @@
     // a light starts counting when it is close: riding normally just misses the green, the speed pad makes it
     const lamp = R.ents.find(e => e.t === 'light' && e.z > 1);
     if (lamp && lamp.z < 44) {
-      if (lamp.go > 0) lamp.go -= dt; else if (lamp.stop > 0) { lamp.stop -= dt; if (lamp.stop <= 0 && lamp.held) { hint('Đèn xanh rồi, đi thôi!', 1.4); beep(660, .15, 'triangle', .06, 990); } }
+      if (lamp.go > 0) lamp.go -= dt; else if (lamp.stop > 0) { lamp.stop -= dt; if (lamp.stop <= 0 && lamp.held) beep(660, .15, 'triangle', .06, 990); }
       if (lamp.go <= 0 && lamp.stop > 0 && lamp.z < 7) {
         delete R.buff.boost; sp = lamp.z < 2 ? 0 : sp * clamp((lamp.z - 1) / 6, .12, 1);
-        if (!lamp.held) { lamp.held = 1; hint('Đèn đỏ! Chờ xíu nha.', 2.4); beep(300, .25, 'triangle', .05, 200); say({ x: R.x, z: 0, h: .695 }, pick(Math.random, ['Đèn này dài hơn sprint!', 'Trễ giờ cũng không vượt đèn!', 'Đứng chờ, tranh thủ check mail...']), 2.4); }
+        if (!lamp.held) { lamp.held = 1; beep(300, .25, 'triangle', .05, 200); say({ x: R.x, z: 0, h: .695 }, pick(Math.random, ['Đèn này dài hơn sprint!', 'Trễ giờ cũng không vượt đèn!', 'Đứng chờ, tranh thủ check mail...']), 2.4); }
       }
     }
     R.stuck = jobs().some(e => !tails(e) && e.z < 1.5); if (R.stuck) sp = 0; else if (jobs().some(e => e.on)) sp *= D.JOB.drag; else if (waiting()) { sp *= D.JOB.slow; calm *= D.JOB.slow; }
@@ -500,7 +502,7 @@
     if (R.buff.sick || R.buff.sun || R.buff.cold) { if ((R.cough -= dt) <= 0) { R.cough = 3.4; say({ x: R.x, z: 0, h: .695 }, pick(Math.random, D.WEATHER[R.o.wx].moan), 1.5); beep(700, .12, 'sawtooth', .03, 200); } }
     for (const k in R.buff) if ((R.buff[k] -= dt) <= 0) delete R.buff[k];
     R.sp = sp; R.scroll += sp * dt; if (!held) R.dist += sp * dt;
-    if (!held && R.fuel > 0) { R.fuel -= sp * dt / (o.tank || TANK); if (R.fuel <= 0) { R.fuel = 0; R.cough = .5; hint('Hết xăng! Dắt bộ thôi...', 3); beep(200, .7, 'sawtooth', .05, 50); } }
+    if (!held && R.fuel > 0) { R.fuel -= sp * dt / (o.tank || TANK); if (R.fuel <= 0) { R.fuel = 0; R.cough = .5; hint('Hết xăng!', 2); beep(200, .7, 'sawtooth', .05, 50); } }
     if (!R.fuel && (R.cough -= dt) <= 0) { R.cough = 3.6; say({ x: R.x, z: 0, h: .695 }, pick(Math.random, ['Dắt bộ cho khỏe chân!', 'Biết vậy đổ xăng...', 'Xe ơi, cố lên xe!']), 1.6); }
     if (R.way) onWay(); else { const f = R.ents.find(e => e.t === 'fork' && e.k === 'up' && e.z < .1 && R.dist < e.s0 + 9); if (f) R.tx = f.side * Math.min(R.tx * f.side, .5); } // not under the slope
     const px = R.x; R.x += (R.tx - R.x) * Math.min(1, dt * 16);
@@ -533,7 +535,7 @@
       ids.sort(() => R.r() - .5); R.end = { t: 'end', z: o.len - R.dist, ids }; R.end.born = -9; R.ents.push(R.end); beep(660, .1); setTimeout(() => beep(880, .14), 120);
     }
     move(dt); hud();
-    if (R.end && !R.asked && R.pz.open && R.end.z < 32) { R.asked = 1; hint(mystery(o) ? `<b class="ask">Ai là khách của bạn?</b>Nhìn kỹ từng người rồi nhớ lại hồ sơ` : `<b class="ask">Chọn người cần giao</b>${custOf(o).d}`, 12); } // once the roadblock is gone, so nothing covers it
+    if (R.end && !R.asked && R.pz.open && R.end.z < 32) { R.asked = 1; hint(mystery(o) ? '<b class="ask">Ai là khách của bạn?</b>' : `<b class="ask">${custOf(o).n}</b>${custOf(o).d}`, 12); } // once the roadblock is gone, so nothing covers it
     if (R.end && R.end.z <= 2.2 && R.state === 'ride') { const i = R.x < -.33 ? 0 : R.x > .33 ? 2 : 1; R.got = R.end.ids[i]; finish(true); }
   }
 
@@ -546,7 +548,7 @@
 
   function openCrate(e) {
     e.dead = 1; R.fx.push({ img: 'crate', x: e.x, z: 1, fly: e.x < 0 ? -1 : 1, a: 0, y: 0, dw: .5 }); beep(600, .2, 'triangle', .06, 1200);
-    if (e.c === 'coffee') { delete R.buff.jam; R.buff.speed = 5; hint('Cà phê sữa đá: chạy nhanh 5 giây!'); } else if (e.c === 'mend') { mend(2); hint('Nước mía mát lạnh! Thêm 2 ❤️'); } else { R.shield = Math.min(2, R.shield + 1); hint('Nhặt được mũ bảo hiểm: +1 🛡️'); }
+    if (e.c === 'coffee') { delete R.buff.jam; R.buff.speed = 5; pop('Chạy nhanh!', R.x, 1, '#b8ffcb', .9); } else if (e.c === 'mend') { mend(2); pop('+2 ❤️', R.x, 1, '#b8ffcb', .9); } else { R.shield = Math.min(2, R.shield + 1); pop('+1 🛡️', R.x, 1, '#b8ffcb', .9); }
   }
   function move(dt) {
     const near = (e, w, dz) => (!R.way || e.way) && Math.abs(R.x - e.x) < w + .09 && Math.abs(e.z) < dz;
@@ -554,15 +556,15 @@
       if (e.dead) continue; if (e.f > 0) e.f -= dt;
       if (e.t === 'e') {
         const k = D.KINDS[e.k]; e.z -= R.sp * (1 - k.v / KV) * dt; if (k.walk) e.x = clamp(e.x0 + Math.sin(R.t * 1.3 + e.ph) * k.walk, -.9, .9);
-        if (!e.said && e.z < 17 && !e.mute) { e.said = 1; if (e.k !== 'bot' || Math.random() < .6) say(e, pick(Math.random, k.say)); }
+        if (!e.said && e.z < 17 && !e.mute) { e.said = 1; murmur(e, pick(Math.random, k.say)); }
         if (R.pow >= e.req) { if (near(e, k.w, k.alive ? 1.3 : .7)) defeat(e, k); }
-        else if (near(e, k.w, .4) && R.inv <= 0) { const hits = R.hits; crash(e, `Cần ❤️ ${e.req}, mới có ${R.pow}. Xe hư rồi!`); if (R.state !== 'ride') return; if (R.hits > hits) R.buff.broken = 4; defeat(e, { ...k, coin: 0 }); }
-      } else if (e.t === 'hole') { e.z -= R.sp * dt; if (!e.hit && (!R.way || e.way) && Math.abs(e.x - R.x) < .42 && Math.abs(e.z) < .5) { e.hit = 1; R.slow = 1; R.coins = Math.max(0, R.coins - 1); hint('Ổ gà! Xóc rớt 💵 −1', 1.5); beep(120, .15, 'square', .05); } }
+        else if (near(e, k.w, .4) && R.inv <= 0) { const hits = R.hits; crash(e, `Cần ❤️ ${e.req}!`); if (R.state !== 'ride') return; if (R.hits > hits) R.buff.broken = 4; defeat(e, { ...k, coin: 0 }); }
+      } else if (e.t === 'hole') { e.z -= R.sp * dt; if (!e.hit && (!R.way || e.way) && Math.abs(e.x - R.x) < .42 && Math.abs(e.z) < .5) { e.hit = 1; R.slow = 1; R.coins = Math.max(0, R.coins - 1); pop('💵 −1', R.x, 0, '#ffb3a8', .9); beep(120, .15, 'square', .05); } }
       else if (e.t === 'light') {
         e.z -= R.sp * dt;
         if (e.z < .3 && !e.past) { e.past = 1; if (!e.held) { R.bubbles = []; say({ get x() { return R.x; }, z: 0, h: .695 }, pick(Math.random, D.PHEW), 1.7); beep(700, .14, 'triangle', .05, 1200); } } // made the green
       }
-      else if (e.t === 'pad') { e.z -= R.sp * dt; if (e.z < .1) { e.dead = 1; const up = (R.x < 0 ? 0 : 1) === e.fast; for (const b of ['jam', 'speed', 'boost', 'half']) delete R.buff[b]; R.buff[up ? 'boost' : 'half'] = 3.4; if (up) { const l = R.ents.find(q => q.t === 'light' && q.z > 1), next = R.ev.find(q => q.t === 'light'); if (l) l.go = Math.max(l.go, 5.2); else if (next) next.go = 7; } hint(up ? 'x2 SPEED! Vượt kịp đèn xanh nào!' : '/2 SPEED! Chậm như rùa...', 2); beep(400, .4, 'sawtooth', .04, up ? 1400 : 120); } }
+      else if (e.t === 'pad') { e.z -= R.sp * dt; if (e.z < .1) { e.dead = 1; const up = (R.x < 0 ? 0 : 1) === e.fast; for (const b of ['jam', 'speed', 'boost', 'half']) delete R.buff[b]; R.buff[up ? 'boost' : 'half'] = 3.4; if (up) { const l = R.ents.find(q => q.t === 'light' && q.z > 1), next = R.ev.find(q => q.t === 'light'); if (l) l.go = Math.max(l.go, 5.2); else if (next) next.go = 7; } beep(400, .4, 'sawtooth', .04, up ? 1400 : 120); } }
       else if (e.t === 'gate') { e.z -= R.sp * dt; if (e.z < .1) { e.dead = 1; board(e.g[R.x < 0 ? 0 : 1], e.wx); } }
       else if (e.t === 'pow') { e.z -= R.sp * dt; if (e.z < .1) { e.dead = 1; pickPower(e.g[R.x < 0 ? 0 : 1]); } }
       else if (e.t === 'job') {
@@ -578,7 +580,7 @@
       }
       else if (e.t === 'row') { e.z -= R.sp * dt; if (e.z < .3 && !e.tried && !R.way) { slip(e); if (R.state !== 'ride') return; } }
       else if (e.t === 'junc') { e.z -= R.sp * dt; if (!e.past) openGate(e); if (e.z < .1 && !e.past) { if (e.id === e.lock) openGate(e, 1); if (e.id) { R.used[e.id] = 0; e.id = null; } choose(e); } }
-      else if (e.t === 'fork') { e.z -= R.sp * dt; if (!e.past) openGate(e); if (e.z < .1 && !e.past) { if (e.id === e.lock) openGate(e, 1); e.past = 1; if (e.id) { R.used[e.id] = 0; e.id = null; } if (faces(e) && e.k !== 'fuel') { if (e.open) takeWay(e); else hint('Cổng còn khóa, đành chạy đường dưới!', 2); } } if (e.k === 'up' && R.dist < e.s0 + D.WAY.len + 3) continue; }
+      else if (e.t === 'fork') { e.z -= R.sp * dt; if (!e.past) openGate(e); if (e.z < .1 && !e.past) { if (e.id === e.lock) openGate(e, 1); e.past = 1; if (e.id) { R.used[e.id] = 0; e.id = null; } if (faces(e) && e.k !== 'fuel') { if (e.open) takeWay(e); else hint('Cổng còn khóa!', 2); } } if (e.k === 'up' && R.dist < e.s0 + D.WAY.len + 3) continue; }
       else if (e.t === 'wall') { e.z -= R.sp * dt; if (e.z < 1.1) breakWall(e); }
       else if (e.t === 'crate') { e.z -= R.sp * dt; if (near(e, .24, .5)) openCrate(e); }
       else if (e.t === 'end') e.z = R.o.len - R.dist;
@@ -586,18 +588,18 @@
         // peek in slowly at the bottom edge, draw level, then pull ahead
         const past = e.z > .9; e.v = Math.min(past ? 7 : 1.8, e.v + dt * (past ? 3 : .4)); e.z += (e.v + (V - R.sp) * .6) * dt; // others keep rolling when we slow down
         e.x0 = e.x0 == null ? e.x : e.x0; e.x = clamp(e.x0 + Math.sin(R.t * 1.1 + e.ph) * .05, -.8, .8);
-        if (!e.said && e.z > -2.3) { e.said = 1; say(e, pick(Math.random, D.OVERTAKE[e.k].say), 2.6); beep(e.k === 'punk' ? 240 : 360, .2, 'sawtooth', .02, e.k === 'punk' ? 320 : 350); }
-        if (!e.hit && Math.abs(e.z) < .55 && Math.abs(e.x - R.x) < D.OVERTAKE[e.k].w + .1) { e.hit = 1; e.v = 3.2; e.x0 = clamp(e.x0 + (e.x0 >= R.x ? .4 : -.4), -.8, .8); crash(e, 'Bị xe vượt ẩu quẹt trúng!'); }
+        if (!e.said && e.z > -2.3) { e.said = 1; murmur(e, pick(Math.random, D.OVERTAKE[e.k].say), 2); beep(e.k === 'punk' ? 240 : 360, .2, 'sawtooth', .02, e.k === 'punk' ? 320 : 350); }
+        if (!e.hit && Math.abs(e.z) < .55 && Math.abs(e.x - R.x) < D.OVERTAKE[e.k].w + .1) { e.hit = 1; e.v = 3.2; e.x0 = clamp(e.x0 + (e.x0 >= R.x ? .4 : -.4), -.8, .8); crash(e, 'Bị quẹt xe!'); }
         if (e.z > FAR) e.dead = 1;
       } else if (e.t === 'debt') { // runs ahead; tail him to get the money back, then he escapes
         e.at += dt; e.z += (e.at < 7 ? (13 - e.z) * Math.min(1, dt * 2) : 16 * dt); e.x = Math.sin(e.at * 1.5) * .6;
-        if (!e.said && e.z < 18) { e.said = 1; say(e, 'Tháng sau tao trả mà!', 2.6); hint('Thằng bạn nợ tiền kìa! Bám sát sau lưng nó để đòi!', 2.6); }
+        if (!e.said && e.z < 18) { e.said = 1; say(e, 'Tháng sau tao trả mà!', 2.6); hint('Bám sau lưng nó để đòi nợ!', 2.6); }
         if (e.z < 18 && e.c < 12 && Math.abs(e.x - R.x) < .24 && (e.owe = (e.owe || 0) + dt) > .25) { e.owe = 0; e.c++; e.f = .1; R.coins++; pop('💵 +1', e.x, e.z, '#ffe08a'); beep(980, .06, 'triangle', .03, 1300); }
         if (e.z > 46) e.dead = 1;
       } else if (e.t === 'boss') {
         const k = D.BOSSES[e.k]; e.z += (15 - e.z) * Math.min(1, dt * 1.5); e.at += dt; e.x = Math.sin(e.at * .9) * .5; e.shot -= dt;
         if (e.shot <= 0) { e.shot = 1.5; R.ents.push({ t: 'jd', born: -9, x: e.x, z: e.z - .5, vx: clamp((R.x - e.x) / 2.1, -.7, .7), s: pick(Math.random, k.shots) }); }
-      } else if (e.t === 'jd') { e.z -= 6.5 * dt; e.x += e.vx * dt; if (Math.abs(e.x - R.x) < .22 && Math.abs(e.z) < .4) { e.dead = 1; crash(e, `Trúng “${e.s}”!`); } else if (e.z < -.5 && R.boss) { e.dead = 1; pop('Né đẹp!', R.x, 0, '#b8ffcb', .9); R.boss.f = .15; if (--R.boss.hp <= 0) bossOut(); } }
+      } else if (e.t === 'jd') { e.z -= 6.5 * dt; e.x += e.vx * dt; if (Math.abs(e.x - R.x) < .22 && Math.abs(e.z) < .4) { e.dead = 1; crash(e); } else if (e.z < -.5 && R.boss) { e.dead = 1; pop('Né đẹp!', R.x, 0, '#b8ffcb', .9); R.boss.f = .15; if (--R.boss.hp <= 0) bossOut(); } }
       if (e.z < -3.4) e.dead = 1;
     }
     R.ents = R.ents.filter(e => !e.dead);
@@ -607,12 +609,12 @@
   }
 
   // ---------- ride: hud ----------
-  let hudAt = 0;
+  let hudAt = 0; const arrow = d => d > 0 ? '→' : '←';
   function hud() {
     if (R.t < hudAt) return; hudAt = R.t + .1;
     const o = R.o, left = o.time + R.extra - R.clk, t = $('time');
     t.innerHTML = `<span><small>Bây giờ</small>${clock(o, R.clk)}</span><span><small>Giao trước</small>${clock(o, o.time + R.extra)}</span>`; t.classList.toggle('hot', left < 10);
-    $('turn').textContent = R.boss ? D.BOSSES[R.o.boss].n : R.junc < 70 ? `Ngã ba · ${meters(Math.max(0, R.junc))} m` : R.road && R.road.type === 'alley' && (R.wind || !R.next || R.next.d > 20) ? (R.wind ? `Hẻm cua ${R.wind > 0 ? 'phải' : 'trái'}!` : 'Hẻm nhỏ') : R.next ? (R.next.d < 8 ? 'Đang rẽ ' + (R.next.dir > 0 ? 'phải' : 'trái') : `Rẽ ${R.next.dir > 0 ? 'phải' : 'trái'} · ${meters(R.next.d)} m`) : `Còn ${meters(Math.max(0, o.len - R.dist))} m`;
+    $('turn').textContent = R.boss ? D.BOSSES[R.o.boss].n : R.junc < 70 ? `Ngã ba · ${meters(Math.max(0, R.junc))} m` : R.road && R.road.type === 'alley' && (R.wind || !R.next || R.next.d > 20) ? (R.wind ? arrow(R.wind) : '') : R.next ? arrow(R.next.dir) + (R.next.d < 8 ? '' : ` ${meters(R.next.d)} m`) : ''; // empty on a straight road: the pin on the horizon has the distance
     $('title').textContent = 'LEVEL ' + o.n;
     $('hpbox').innerHTML = R.shield ? icons(`<b>🛡️ ${R.shield}</b>`) : ''; cv.setAttribute('aria-label', `Đường phố. Còn ${R.pow} tim`);
     $('fuelBar').style.width = R.fuel * 100 + '%'; $('fuel').className = R.fuel < .25 ? 'low' : R.fuel < .55 ? 'mid' : ''; $('fuel').setAttribute('aria-label', `Bình xăng còn ${Math.round(R.fuel * 100)}%`);
@@ -626,7 +628,7 @@
     const o = R.o, box = $('team'); $('ride').classList.toggle('hascrew', !!o.crew && R.state !== 'home'); if (!o.crew) return;
     const key = o.id; if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = o.crew.map((id, i) => `<button data-id="${id}" aria-label="Giao việc cho ${D.CREW[id].n}: ${D.CREW[id].skill}"><i style="background-image:url(&quot;${A.url(A.src['c_' + id]).replace(/'/g, '%27')}&quot;)"></i><b>${D.CREW[id].n}</b><span></span></button>`).join(''); }
     const call = !!waiting(); box.classList.toggle('call', call);  box.classList.toggle('done', !!R.pz.open); // no jobs left: clear the view for the people at the door
-    for (const b of box.children) { const id = b.dataset.id, t = rest(id) || D.CREW[id].skill; b.disabled = away(id); b.style.setProperty('--p', away(id) ? `${clamp(1 - (R.used[id] - R.clk) / (R.span[id] || 1), 0, 1) * 100}%` : '0%'); if (b.lastElementChild.textContent !== t) b.lastElementChild.textContent = t; }
+    for (const b of box.children) { const id = b.dataset.id, t = R.used[id] === Infinity ? '' : away(id) ? mins(R.used[id] - R.clk) : call ? D.CREW[id].skill : ''; b.disabled = away(id); b.style.setProperty('--p', away(id) ? `${clamp(1 - (R.used[id] - R.clk) / (R.span[id] || 1), 0, 1) * 100}%` : '0%'); if (b.lastElementChild.textContent !== t) b.lastElementChild.textContent = t; } // what they are good at only shows when someone is needed
   }
   $('team').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) assign(b.dataset.id); });
   $('team').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !e.detail) assign(b.dataset.id); }); // keyboard and screen readers
@@ -787,7 +789,7 @@
     tops = []; list.sort((a, b) => b.z - a.z).forEach(q => { if (q.z > -3.6) q.f(); }); tops.forEach(f => f());
     if (dark > 0) { const a = 1 - Math.abs(2 * dark - 1); if (a > 0) { ctx.fillStyle = `rgba(16,18,28,${a})`; ctx.fillRect(-9, 0, cw + 18, ch); } }
     // destination pin on the horizon
-    if (!R.end && R.state !== 'home' && !inside) { const p = P(0, 0, 60); p[0] = clamp(p[5] < 0 ? (p[3] < 0 ? 0 : cw) : p[0], 24, cw - 24); const y = hy - 14 + (reduce ? 0 : Math.sin(R.t * 3) * 3); ctx.fillStyle = '#12924f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p[0], y - 22, 12, Math.PI * .85, Math.PI * .15); ctx.lineTo(p[0], y); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p[0], y - 23, 4.5, 0, TAU); ctx.fill(); p[0] = clamp(p[0], 70, cw - 70); label(meters(Math.max(0, R.o.len - R.dist)) + ' m', p[0], y - 41, 15); label(mystery(R.o) ? 'Khách giấu tên' : custOf(R.o).n, p[0], y - 59, 14, '#d6ffe2'); }
+    if (!R.end && R.state !== 'home' && !inside) { const p = P(0, 0, 60); p[0] = clamp(p[5] < 0 ? (p[3] < 0 ? 0 : cw) : p[0], 24, cw - 24); const y = hy - 14 + (reduce ? 0 : Math.sin(R.t * 3) * 3); ctx.fillStyle = '#12924f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p[0], y - 22, 12, Math.PI * .85, Math.PI * .15); ctx.lineTo(p[0], y); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p[0], y - 23, 4.5, 0, TAU); ctx.fill(); p[0] = clamp(p[0], 70, cw - 70); label(meters(Math.max(0, R.o.len - R.dist)) + ' m', p[0], y - 41, 15); }
     SX = SY = 0; // everything below belongs to the rider
     for (const f of R.fx) if (f.t) { const p = P(f.x, f.y + f.a * .5, Math.max(-.5, f.z)); ctx.globalAlpha = clamp(2.2 - f.a * 2, 0, 1); label(f.t, clamp(p[0], 60, cw - 60), p[1], clamp(30 * p[2], 14, 24), f.c); ctx.globalAlpha = 1; }
     if (R.buff.broken) for (let i = 0; i < 4; i++) { const k = reduce ? i / 4 : (R.t * .9 + i / 4) % 1, p = P(R.x + Math.sin(i * 5) * .07, .12 + k * .5, -.3); ctx.fillStyle = `rgba(60,64,76,${.6 * (1 - k)})`; ctx.beginPath(); ctx.arc(p[0], p[1], 7 + k * 15, 0, TAU); ctx.fill(); }

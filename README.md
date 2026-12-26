@@ -33,6 +33,7 @@ Game màn hình dọc: bạn sinh viên IT ra trường thất nghiệp vì AI, 
 - Khúc cua là góc phố thật: đường có hình dạng thật (`shape`, `spot` trong `game.js`), máy quay quay theo. Góc cua tự dời tới chỗ không có việc, bảng, đèn hay đường tránh (`corners`). Ngã ba ở level 5 có đủ các nhánh phố, chọn nhánh nào thì quẹo vô nhánh đó.
 - Tim (`❤️`): một số duy nhất, vừa là sức húc vừa là máu. Người chơi và vật cản đều hiện icon + số, không có thanh. Cả game dùng chung một hình tim (`ICONS` trong `game.js`), khiên vẽ cùng kiểu.
 - Hình vật cản, xe và shipper không có chữ.
+- Chữ lúc đang chạy: càng ít càng tốt. Câu nhắc chỉ vài từ, và không nhắc lại thứ đã thấy trên màn hình (tên việc, số bay lên, đếm ngược, thẻ trạng thái). Người đi đường chỉ thỉnh thoảng mới nói (`murmur` trong `game.js`).
 
 Chơi tại: https://mdcxi.github.io/deadline-is-coming/
 
