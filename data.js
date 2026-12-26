@@ -55,6 +55,7 @@ window.DATA = {
   },
   // Trade boards: every side gives something (up) and costs something (down), so the right one depends on the moment.
   // buff = [name, seconds], time = street minutes (real seconds), coins = thousands, hp = hearts.
+  PHEW: ['Kịp rồi, may ghê!', 'Hú hồn, xém dính đèn đỏ!', 'Đèn xanh thương mình!', 'Nhanh hơn deadline một giây!', 'Tổ nghề shipper độ!', 'Trộm vía, qua lọt!'], // said when the rider just makes the green
   BOARDS: {
     shortcut: { big: 'ĐƯỜNG TẮT', up: 'Chạy nhanh 8 giây', down: 'Mất 2 ❤️', n: 'Hẻm nhỏ, xóc muốn rớt tim!', buff: ['speed', 8], hp: -2 },
     mend: { big: 'NƯỚC MÍA', up: 'Thêm 2 ❤️', down: 'Bớt 5 phút', n: 'Nước mía giải cứu thế giới!', hp: 2, time: -5 },

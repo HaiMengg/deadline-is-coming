@@ -188,7 +188,7 @@
     R.slow = 1.2; R.hits++; const lost = bump(); R.pow -= lost; beep(150, .22, 'sawtooth', .06, 70); pop(`−${lost} ❤️`, R.x, 0, '#ffb3a8', .95);
     if (why) hint(why, 1.8);
     if (R.pow <= 0) { hudAt = 0; hud(); return finish(false); }
-    say({ x: R.x, z: 0, h: .62 }, OUCH[R.hits % OUCH.length], 1.4);
+    say({ x: R.x, z: 0, h: .82 }, OUCH[R.hits % OUCH.length], 1.4);
   }
   function board(q, wx) {
     const b = D.BOARDS[q.k];
@@ -253,15 +253,15 @@
       if (lamp.go > 0) lamp.go -= dt; else if (lamp.stop > 0) { lamp.stop -= dt; if (lamp.stop <= 0 && lamp.held) { hint('Đèn xanh rồi, đi thôi!', 1.4); beep(660, .15, 'triangle', .06, 990); } }
       if (lamp.go <= 0 && lamp.stop > 0 && lamp.z < 7) {
         delete R.buff.boost; sp = lamp.z < 2 ? 0 : sp * clamp((lamp.z - 1) / 6, .12, 1);
-        if (!lamp.held) { lamp.held = 1; hint('Đèn đỏ! Chờ xíu nha.', 2.4); beep(300, .25, 'triangle', .05, 200); say({ x: R.x, z: 0, h: .62 }, pick(Math.random, ['Đèn này dài hơn sprint!', 'Trễ giờ cũng không vượt đèn!', 'Đứng chờ, tranh thủ check mail...']), 2.4); }
+        if (!lamp.held) { lamp.held = 1; hint('Đèn đỏ! Chờ xíu nha.', 2.4); beep(300, .25, 'triangle', .05, 200); say({ x: R.x, z: 0, h: .82 }, pick(Math.random, ['Đèn này dài hơn sprint!', 'Trễ giờ cũng không vượt đèn!', 'Đứng chờ, tranh thủ check mail...']), 2.4); }
       }
     }
     if (R.flash > 0) R.flash -= dt * 1.5;
-    if (R.buff.sick || R.buff.sun || R.buff.cold) { if ((R.cough -= dt) <= 0) { R.cough = 3.4; say({ x: R.x, z: 0, h: .62 }, pick(Math.random, D.WEATHER[R.o.wx].moan), 1.5); beep(700, .12, 'sawtooth', .03, 200); } }
+    if (R.buff.sick || R.buff.sun || R.buff.cold) { if ((R.cough -= dt) <= 0) { R.cough = 3.4; say({ x: R.x, z: 0, h: .82 }, pick(Math.random, D.WEATHER[R.o.wx].moan), 1.5); beep(700, .12, 'sawtooth', .03, 200); } }
     for (const k in R.buff) if ((R.buff[k] -= dt) <= 0) delete R.buff[k];
     R.sp = sp; R.scroll += sp * dt; if (!held) R.dist += sp * dt;
     if (!held && R.fuel > 0) { R.fuel -= sp * dt / TANK; if (R.fuel <= 0) { R.fuel = 0; R.cough = .5; hint('Hết xăng! Dắt bộ thôi...', 3); beep(200, .7, 'sawtooth', .05, 50); } }
-    if (!R.fuel && (R.cough -= dt) <= 0) { R.cough = 3.6; say({ x: R.x, z: 0, h: .62 }, pick(Math.random, ['Dắt bộ cho khỏe chân!', 'Biết vậy đổ xăng...', 'Xe ơi, cố lên xe!']), 1.6); }
+    if (!R.fuel && (R.cough -= dt) <= 0) { R.cough = 3.6; say({ x: R.x, z: 0, h: .82 }, pick(Math.random, ['Dắt bộ cho khỏe chân!', 'Biết vậy đổ xăng...', 'Xe ơi, cố lên xe!']), 1.6); }
     const px = R.x; R.x += (R.tx - R.x) * Math.min(1, dt * 16);
     const vx = (R.x - px) / dt;
     R.dx += (clamp(vx * .09, -.22, .22) - R.dx) * Math.min(1, dt * 10);
@@ -311,7 +311,10 @@
         if (R.pow >= e.req) { if (near(e, k.w, k.alive ? 1.3 : .7)) defeat(e, k); }
         else if (near(e, k.w, .4) && R.inv <= 0) { const hits = R.hits; crash(e, `Cần ❤️ ${e.req}, mới có ${R.pow}. Xe hư rồi!`); if (R.state !== 'ride') return; if (R.hits > hits) R.buff.broken = 4; defeat(e, { ...k, coin: 0 }); }
       } else if (e.t === 'hole') { e.z -= R.sp * dt; if (!e.hit && Math.abs(e.x - R.x) < .42 && Math.abs(e.z) < .5) { e.hit = 1; R.slow = 1; R.coins = Math.max(0, R.coins - 1); hint('Ổ gà! Xóc rớt 💵 −1', 1.5); beep(120, .15, 'square', .05); } }
-      else if (e.t === 'light') e.z -= R.sp * dt;
+      else if (e.t === 'light') {
+        e.z -= R.sp * dt;
+        if (e.z < .3 && !e.past) { e.past = 1; if (!e.held) { R.bubbles = []; say({ get x() { return R.x; }, z: 0, h: .82 }, pick(Math.random, D.PHEW), 1.7); beep(700, .14, 'triangle', .05, 1200); } } // made the green
+      }
       else if (e.t === 'pad') { e.z -= R.sp * dt; if (e.z < .1) { e.dead = 1; const up = (R.x < 0 ? 0 : 1) === e.fast; for (const b of ['jam', 'speed', 'boost', 'half']) delete R.buff[b]; R.buff[up ? 'boost' : 'half'] = 3.4; if (up) { const l = R.ents.find(q => q.t === 'light' && q.z > 1), next = R.ev.find(q => q.t === 'light'); if (l) l.go = Math.max(l.go, 5.2); else if (next) next.go = 7; } hint(up ? 'x2 SPEED! Vượt kịp đèn xanh nào!' : '/2 SPEED! Chậm như rùa...', 2); beep(400, .4, 'sawtooth', .04, up ? 1400 : 120); } }
       else if (e.t === 'gate') { e.z -= R.sp * dt; if (e.z < .1) { e.dead = 1; board(e.g[R.x < 0 ? 0 : 1], e.wx); } }
       else if (e.t === 'pow') { e.z -= R.sp * dt; if (e.z < .1) { e.dead = 1; pickPower(e.g[R.x < 0 ? 0 : 1]); } }
@@ -381,7 +384,7 @@
     }
     const o = R.o, late = Math.max(0, R.t - o.time - R.extra), right = R.got === o.cust, first = o.n >= save.level, rows = [], face = `<img class="cust" alt="" src="${A.url(A.src['c_' + R.got])}">`;
     const title = !right ? 'Giao nhầm người!' : late > 0 ? `Giao muộn ${mins(late)}` : 'Giao đúng hẹn!', who = A.CUST.find(q => q.id === R.got), talk = pick(Math.random, D.TALK[R.got][!right ? 'wrong' : late > 0 ? 'late' : 'ok']), line = `${who.n}: “${talk[0]}”<br>Mình: “${talk[1]}”`;
-    const chat = [[{ x: (R.end.ids.indexOf(R.got) - 1) * .66, z: R.end.z + .5, h: .78 }, talk[0]], [{ x: R.x, z: 0, h: .62 }, talk[1]]], stars = right ? 1 + (late ? 0 : 1) + (R.hits ? 0 : 1) : 0;
+    const chat = [[{ x: (R.end.ids.indexOf(R.got) - 1) * .66, z: R.end.z + .5, h: .78 }, talk[0]], [{ x: R.x, z: 0, h: .82 }, talk[1]]], stars = right ? 1 + (late ? 0 : 1) + (R.hits ? 0 : 1) : 0;
     if (right) {
       const pay = first ? o.pay : Math.round(o.pay / 2); rows.push([first ? 'Phí ship' : 'Phí ship (chạy lại)', pay]);
       if (Math.round(R.coins)) rows.push([R.coins > 0 ? 'Nhặt dọc đường' : 'Tiêu dọc đường', Math.round(R.coins)]);
@@ -506,9 +509,9 @@
       const red = e.go <= 0 && e.stop > 0, soon = e.go > 0 && e.go < 1.6; for (let x = -.94; x < .9; x += .27) strip(x, x + .15, e.z + .5, e.z + 1.7, '#eef0f4'); strip(-1, 1, e.z, e.z + .16, '#eef0f4');
       const f = P(1.15, 0, e.z), t = P(1.15, 1.05, e.z), u = Math.max(half * f[2] * .15, 9);
       const fs = clamp(u * 1.3, 17, 40); // the lamp keeps room for the seconds on its right, and is painted after the houses so they never cover it
-      const x = clamp(f[0], 0, cw - u * .8 - fs * 1.75), y = t[1]; ctx.fillStyle = '#5b6270'; ctx.fillRect(x - u * .16, y, u * .32, f[1] - y); tops.push(() => { ctx.fillStyle = '#20242e'; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, u * .08); ctx.beginPath(); ctx.roundRect(x - u * .6, y - u * 3.1, u * 1.2, u * 3.3, u * .3); ctx.fill(); ctx.stroke();
+      const x = clamp(f[0], 0, cw - u * .8 - fs * 1.75 + Math.max(0, 1 - e.z) * u * 1.6), y = t[1]; ctx.fillStyle = '#5b6270'; ctx.fillRect(x - u * .16, y, u * .32, f[1] - y); tops.push(() => { ctx.fillStyle = '#20242e'; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, u * .08); ctx.beginPath(); ctx.roundRect(x - u * .6, y - u * 3.1, u * 1.2, u * 3.3, u * .3); ctx.fill(); ctx.stroke();
       [['#ff4b3a', red], ['#ffc21a', soon], ['#3fdc6a', !red && !soon]].forEach(([c, on], i) => { ctx.fillStyle = on ? c : '#4a5163'; ctx.beginPath(); ctx.arc(x, y - u * (2.55 - i), u * .42, 0, TAU); ctx.fill(); });
-      if (e.z < 44 && (red || e.go > 0)) label(Math.ceil(red ? e.stop : e.go) + 's', x + u * .75 + fs * .8, y - u * 1.1, fs); });
+      if (e.z < 44 && !e.past && (red || e.go > 0)) label(Math.ceil(red ? e.stop : e.go) + 's', x + u * .75 + fs * .8, y - u * 1.1, fs); });
     }
     else if (e.t === 'debt') sprite('debt', e.x, e.z, seen(.5, e.z), { flash: e.f > 0, rot: Math.sin(R.t * 14) * .1 });
     else if (e.t === 'boss') { const q = sprite(e.k, e.x, e.z, D.BOSSES[e.k].dw * 1.35, { flash: e.f > 0, rot: Math.sin(R.t * 3) * .03 }); if (q) hpBar(q[0], q[1] - 3, q[2], e.hp / e.max); }
