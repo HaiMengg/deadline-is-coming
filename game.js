@@ -222,7 +222,7 @@
   function spawn(v, z = FAR) {
     const h = R.hard;
     if (v.t === 'e') { const k = D.KINDS[v.k]; R.ents.push({ t: 'e', k: v.k, x: v.x, z, hp: k.hp * h, max: k.hp * h, ph: R.r() * 6, x0: v.x }); }
-    else if (v.t === 'horde') for (let i = 0; i < v.n; i++) R.ents.push({ t: 'e', k: 'bot', x: clamp(v.x + (i % 3 - 1) * .24 + R.r() * .06, -.88, .88), z: z + Math.floor(i / 3) * 1.6, hp: h, max: h, ph: R.r() * 6, x0: 0, mute: i });
+    else if (v.t === 'horde') for (let i = 0; i < v.n; i++) R.ents.push({ t: 'e', k: 'bot', x: clamp(v.x + (i % 3 - 1) * .34 + R.r() * .06, -.88, .88), z: z + Math.floor(i / 3) * 2.2, hp: h, max: h, ph: R.r() * 6, x0: 0, mute: i });
     else if (v.t === 'hole') R.ents.push({ t: 'hole', x: v.x, z });
     else if (v.t === 'wx') { const w = D.WEATHER[R.o.wx]; R.sky = R.o.wx; R.flash = 1; hint(w.say, 3.2); beep(140, .5, 'sawtooth', .04, 80); }
     else if (v.t === 'pow') { R.ents.push({ t: 'pow', z, g: v.g, x: 0 }); if (!save.done && !R.path.length) hint(`Chọn bảng cho đủ sức ${R.pz.need} để phá ${D.WALLS[R.pz.wall].n.toLowerCase()}!`, 4); }
@@ -320,7 +320,7 @@
         const k = D.KINDS[e.k]; e.z -= R.sp * (1 - k.v / V) * dt; if (k.walk) e.x = clamp(e.x0 + Math.sin(R.t * 1.3 + e.ph) * k.walk, -.9, .9);
         if (!e.said && e.z < 17 && !e.mute) { e.said = 1; if (e.k !== 'bot' || Math.random() < .6) say(e, pick(Math.random, k.say)); }
         if (near(e, k.w, .4)) { if (R.inv <= 0) { crash(e); defeat(e, { ...k, coin: 0 }); } }
-      } else if (e.t === 'hole') { e.z -= R.sp * dt; if (!e.hit && Math.abs(e.x - R.x) < .24 && Math.abs(e.z) < .4) { e.hit = 1; R.slow = 1; R.coins = Math.max(0, R.coins - 1); hint('Ổ gà! Xóc rớt mất 1.000đ', 1.5); beep(120, .15, 'square', .05); } }
+      } else if (e.t === 'hole') { e.z -= R.sp * dt; if (!e.hit && Math.abs(e.x - R.x) < .28 && Math.abs(e.z) < .4) { e.hit = 1; R.slow = 1; R.coins = Math.max(0, R.coins - 1); hint('Ổ gà! Xóc rớt mất 1.000đ', 1.5); beep(120, .15, 'square', .05); } }
       else if (e.t === 'gate') { e.z -= R.sp * dt; if (e.z < .1) { e.dead = 1; board(e.g[R.x < 0 ? 0 : 1], e.wx); } }
       else if (e.t === 'pow') { e.z -= R.sp * dt; if (e.z < .1) { e.dead = 1; pickPower(e.g[R.x < 0 ? 0 : 1]); } }
       else if (e.t === 'wall') { e.z -= R.sp * dt; if (e.z < 1.1) breakWall(e); }
@@ -483,12 +483,13 @@
     const aw = AWN[id % 4]; quad(P(x, .68, a), P(x, .68, b), P(x - s * .26, .54, b), P(x - s * .26, .54, a), aw);
     if (z > -1 && z < 24) { const p = P(x - s * .2, .74, z + .4), w = .5 * half * p[2], H = w * .36, t = ['PHỞ', 'CÀ PHÊ', 'NET', 'SỬA XE', 'BÚN CHẢ', 'TẠP HÓA', 'CẮT TÓC'][id % 7]; ctx.fillStyle = aw; ctx.fillRect(p[0] - w / 2, p[1] - H, w, H); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = `800 ${H * .7}px "Baloo 2",sans-serif`; ctx.fillText(t, p[0], p[1] - H * .24, w * .92); }
   }
+  const seen = (w, z) => w * (1 + .45 * (1 - sc(Math.max(0, z)))); // draw far things a little bigger than true perspective so they read early
   function ent(e) {
-    if (e.t === 'e') { const k = D.KINDS[e.k], q = sprite(e.k, e.x, e.z, k.dw, { flash: e.f > 0, flip: k.walk && Math.cos(R.t * 1.3 + e.ph) < 0 && e.k === 'chicken', rot: k.walk || e.k === 'bot' ? Math.sin(R.t * 8 + e.ph) * .06 : 0 }); if (q && e.hp < e.max && e.max > 1.9) hpBar(q[0], q[1], Math.max(18, q[2] * .7), e.hp / e.max); }
+    if (e.t === 'e') { const k = D.KINDS[e.k], q = sprite(e.k, e.x, e.z, seen(k.dw, e.z), { flash: e.f > 0, flip: k.walk && Math.cos(R.t * 1.3 + e.ph) < 0 && e.k === 'chicken', rot: k.walk || e.k === 'bot' ? Math.sin(R.t * 8 + e.ph) * .06 : 0 }); if (q && e.hp < e.max && e.max > 1.9) hpBar(q[0], q[1], Math.max(18, q[2] * .7), e.hp / e.max); }
     else if (e.t === 'over') sprite(e.k, e.x, e.z, D.OVERTAKE[e.k].dw, { rot: Math.cos(R.t * 1.1 + e.ph) * .03 });
-    else if (e.t === 'hole') { const p = P(e.x, 0, e.z), w = .22 * half * p[2]; ctx.fillStyle = '#3a3f4b'; ctx.beginPath(); ctx.ellipse(p[0], p[1], w, w * .34, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#7a93a8'; ctx.beginPath(); ctx.ellipse(p[0], p[1] + w * .06, w * .68, w * .2, 0, 0, TAU); ctx.fill(); }
-    else if (e.t === 'crate') { const q = sprite('crate', e.x, e.z, .4, { flash: e.f > 0 }); if (q) { const im = e.c === 'coffee' || e.c === 'horn' || e.c === 'mend' ? null : A.img[D.WEAPONS[e.c].img]; if (im) ctx.drawImage(im, q[0] - q[2] * .16, q[1] - q[2] * .5, q[2] * .32, q[2] * .32 * im.naturalHeight / im.naturalWidth); else label({ coffee: 'CÀ PHÊ', horn: 'CÒI', mend: 'BĂNG KEO' }[e.c], q[0], q[1] - 8, clamp(q[2] * .3, 11, 22)); hpBar(q[0], q[1] + q[3] + 12, q[2], e.hp / e.max); } }
-    else if (e.t === 'debt') sprite('debt', e.x, e.z, .42, { flash: e.f > 0, rot: Math.sin(R.t * 14) * .1 });
+    else if (e.t === 'hole') { const p = P(e.x, 0, e.z), w = seen(.27, e.z) * half * p[2]; ctx.fillStyle = '#2b2f3a'; ctx.beginPath(); ctx.ellipse(p[0], p[1], w, w * .34, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#7a93a8'; ctx.beginPath(); ctx.ellipse(p[0], p[1] + w * .06, w * .68, w * .2, 0, 0, TAU); ctx.fill(); }
+    else if (e.t === 'crate') { const q = sprite('crate', e.x, e.z, seen(.5, e.z), { flash: e.f > 0 }); if (q) { const im = e.c === 'coffee' || e.c === 'horn' || e.c === 'mend' ? null : A.img[D.WEAPONS[e.c].img]; if (im) ctx.drawImage(im, q[0] - q[2] * .16, q[1] - q[2] * .5, q[2] * .32, q[2] * .32 * im.naturalHeight / im.naturalWidth); else label({ coffee: 'CÀ PHÊ', horn: 'CÒI', mend: 'BĂNG KEO' }[e.c], q[0], q[1] - 8, clamp(q[2] * .3, 11, 22)); hpBar(q[0], q[1] + q[3] + 12, q[2], e.hp / e.max); } }
+    else if (e.t === 'debt') sprite('debt', e.x, e.z, seen(.5, e.z), { flash: e.f > 0, rot: Math.sin(R.t * 14) * .1 });
     else if (e.t === 'boss') { const q = sprite(e.k, e.x, e.z, D.BOSSES[e.k].dw * 1.35, { flash: e.f > 0, rot: Math.sin(R.t * 3) * .03 }); if (q) hpBar(q[0], q[1] - 3, q[2], e.hp / e.max); }
     else if (e.t === 'jd') { const p = P(e.x, .2, e.z), s = clamp(30 * p[2], 11, 21); ctx.font = `800 ${s}px "Baloo 2",sans-serif`; const w = ctx.measureText(e.s).width + s; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d92d20'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(p[0] - w / 2, p[1] - s * 1.1, w, s * 1.6, 5); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#d92d20'; ctx.textAlign = 'center'; ctx.fillText(e.s, p[0], p[1] + s * .05); }
     else if (e.t === 'wall') { strip(-1.06, 1.06, e.z - .3, e.z + .5, '#ffcf33'); [-.66, 0, .66].forEach((x, i) => sprite(e.k, x, e.z, .7, { flash: e.f > 0, rot: Math.sin(R.t * 5 + i) * .025 })); if (e.f > 0) e.f -= STEP; const p = P(0, .95, e.z); label('CẦN SỨC ' + e.need, p[0], p[1], clamp(46 * p[2], 15, 34), R.pow >= e.need ? '#b8ffcb' : '#ffb3a8'); }
