@@ -76,11 +76,15 @@
   const bossRoller = svg(240, 230, R(54, 10, 132, 92, 10, '#ffb020') + R(70, 24, 100, 50, 8, '#9fd0ea') + face(120, 54, 19, '#e8c39a', 'open') + P('M98 44 Q120 18 142 44 Z', '#ff7a1a') + R(38, 92, 164, 44, 10, '#ffb020') + T(120, 122, 25, 'THI CÔNG') + R(18, 134, 204, 86, 26, '#8a93a3') + [148, 164, 182, 200].map(y => P(`M30 ${y} L210 ${y}`, 'none', 'stroke="#6b7280"')).join('') + C(52, 14, 11, '#ff5a3c') + C(188, 14, 11, '#ff5a3c'));
 
   // ----- customers waiting at the finish -----
-  const customer = (o) => svg(110, 180, P('M44 128 L42 170 M66 128 L68 170', 'none', `stroke-width="13" stroke="${o.pants || '#3a4766'}"`) + (o.long ? P('M32 84 Q55 72 78 84 L88 148 L22 148 Z', o.shirt) : P('M30 84 Q55 72 80 84 L80 132 L30 132 Z', o.shirt)) +
-    P('M32 88 L14 112 M78 88 L96 62', 'none', 'stroke-width="10" stroke="#f2c79c"') + (o.long2 ? P('M28 44 Q55 6 82 44 L86 88 L24 88 Z', o.hair) : C(55, 44, 27, o.hair)) + face(55, 52, 22, '#f2c79c', o.mood || 'open') +
-    (o.hat === 'non' ? P('M16 46 Q55 -10 94 46 Z', '#e9cc8c') : o.hat === 'cap' ? P('M31 40 Q55 8 79 40 Z', o.hatc) + P('M55 40 L94 42', 'none', `stroke="${o.hatc}" stroke-width="7"`) : o.hat === 'helmet' ? P('M27 50 Q26 14 55 14 Q84 14 83 50 Q55 34 27 50 Z', o.hatc) : o.nohair ? '' : P('M31 44 Q55 22 79 44 Q55 32 31 44 Z', o.hair)) +
-    (o.extra || '') +
-    (o.glasses ? C(47, 51, 8, '#dff3ff', 'fill-opacity=".5"') + C(63, 51, 8, '#dff3ff', 'fill-opacity=".5"') : ''));
+  // same build as the shipper: big head, small body; 130 x 200, facing the camera and waving
+  const SKIN = '#f2c79c';
+  const customer = (o) => svg(130, 200, P('M53 146 L52 184 M77 146 L78 184', 'none', `stroke-width="17" stroke="${K}"`) + P('M53 146 L52 184 M77 146 L78 184', 'none', `stroke-width="11" stroke="${o.pants || '#3a4766'}"`) +
+    ['M42 116 L22 134', 'M88 116 L116 100'].map(d => P(d, 'none', `stroke-width="17" stroke="${K}"`) + P(d, 'none', `stroke-width="11" stroke="${SKIN}"`)).join('') +
+    (o.long ? P('M40 106 Q65 96 90 106 L104 170 Q65 178 26 170 Z', o.shirt) : P('M39 106 Q65 96 91 106 L94 156 Q65 162 36 156 Z', o.shirt)) + (o.body || '') +
+    L(65, 60, 53, 49, o.hair) + (o.ears ? C(13, 68, 8, SKIN) + C(117, 68, 8, SKIN) : '') + L(65, 69, 45, 38, o.skin || SKIN, o.bald ? N : '') +
+    (o.noeyes ? '' : [46, 84].map(x => L(x, 70, 5, 6.5, K, N) + C(x + 1.8, 67.5, 2, '#fff', N)).join('') + L(35, 82, 7, 4, '#ff9d8a', `${N} opacity=".55"`) + L(95, 82, 7, 4, '#ff9d8a', `${N} opacity=".55"`)) +
+    (o.mood === 'smile' ? P('M54 86 Q65 97 76 86') : o.mood === 'flat' ? P('M55 91 L75 91') : P('M54 84 Q65 80 76 84 Q76 99 65 99 Q54 99 54 84 Z', '#8d2b2b')) +
+    (o.bald ? '' : P('M15 62 Q16 12 65 11 Q114 12 115 62 Q98 36 65 38 Q32 36 15 62 Z', o.hair)) + (o.extra || ''));
 
   // ----- scenery -----
 
@@ -116,15 +120,16 @@
     debt: svg(110, 170, P('M46 118 L30 150 L16 146 M64 118 L78 140 L94 158', 'none', 'stroke-width="13" stroke="#3a4766"') + P('M30 78 Q55 64 80 78 L76 124 L34 124 Z', '#35b5a5') + P('M34 82 L12 62 M76 82 L98 100', 'none', 'stroke-width="10" stroke="#f2c79c"') + R(78, 92, 30, 20, 3, '#54cf7a') + T(93, 107, 13, '$') + C(55, 42, 27, '#2d2a33') + face(55, 50, 22, '#f2c79c', 'open') + P('M31 42 Q55 14 79 42 Q55 30 31 42 Z', '#2d2a33') + P('M84 30 Q92 38 86 44 Q80 38 84 30 Z', '#7cc7f0')),
     ninja, punk, balloon: roof, tin, car1: car('#f4f6f9', 'VỘI'), car2: car('#5ea9e8', 'MỚI LÁI'), bus, chicken, dog, stools, cart, barrier, uncle, aunties, buffalo, bot, crate, bossHR, bossRent, bossRoller,
   };
-  const ring = (x, y, c) => C(x, y, 8.5, c) + C(x, y, 3.5, '#fff6e6', 'stroke-width="2"');
-  const curlers = [[27, 58, '#e0b52e'], [25, 42, '#c8452f'], [31, 27, '#d63fd0'], [44, 17, '#e0b52e'], [58, 14, '#c8452f'], [71, 20, '#e0b52e'], [81, 32, '#d63fd0'], [85, 47, '#c8452f'], [83, 62, '#e0b52e']].map(c => ring(...c)).join('');
+  const ring = (x, y, c) => C(x, y, 11.5, c) + C(x, y, 4.5, '#fff6e6', 'stroke-width="2"');
+  const curlers = [[15, 74, '#e0b52e'], [14, 50, '#c8452f'], [23, 29, '#d63fd0'], [42, 16, '#e0b52e'], [65, 13, '#c8452f'], [88, 16, '#e0b52e'], [107, 29, '#d63fd0'], [116, 50, '#c8452f'], [115, 74, '#e0b52e']].map(c => ring(...c)).join('');
+  const cucumber = x => C(x, 68, 12, '#7bd34f') + C(x, 68, 7, '#d8f5bd', N) + [[-3, -2], [3, -2], [0, 3]].map(p => C(x + p[0], 68 + p[1], 1.2, '#7bb04f', N)).join('');
   const CUST = [
-    { id: 'curl', n: 'Cô Ba Lô Cuốn', d: 'tóc cuốn lô đủ màu, ngậm tăm', o: { shirt: '#ff8fbf', long: 1, hair: '#2d2a33', mood: 'smile', extra: curlers + P('M47 64 L30 72', 'none', 'stroke="#c98a3a" stroke-width="3"') + [[36, 100], [58, 116], [72, 98], [44, 132], [70, 136]].map(p => C(p[0], p[1], 5, '#ffe45c', N)).join('') } },
-    { id: 'mask', n: 'Chị Bảy Dưa Leo', d: 'đắp mặt nạ dưa leo, quấn khăn', o: { shirt: '#fff', long: 1, hair: '#7cc7f0', extra: C(55, 52, 21, '#dff3d6') + C(47, 49, 7, '#7bd34f') + C(63, 49, 7, '#7bd34f') + C(47, 49, 3, '#d8f5bd', N) + C(63, 49, 3, '#d8f5bd', N) + P('M48 63 L62 63') + P('M30 42 Q34 6 58 8 Q84 12 80 42 Q55 26 30 42 Z', '#7cc7f0') + P('M56 10 Q66 24 60 34') } },
-    { id: 'tank', n: 'Chú Tám Quần Hoa', d: 'áo ba lỗ, quần đùi hoa, hói', o: { shirt: '#fff', hair: '#f2c79c', pants: '#f2c79c', nohair: 1, extra: P('M28 124 L82 124 L84 150 L58 150 L55 138 L52 150 L26 150 Z', '#ff7a3c') + [[36, 134], [48, 142], [66, 132], [76, 142]].map(p => C(p[0], p[1], 3.5, '#ffe45c', N)).join('') + P('M44 60 Q55 52 66 60', 'none', 'stroke-width="6"') + C(48, 38, 5, '#fff', `${N} opacity=".6"`) } },
-    { id: 'gamer', n: 'Bé Bi Game Thủ', d: 'tai nghe xanh, mắt thâm quầng', o: { shirt: '#7a3ff2', hair: '#2d2a33', extra: P('M29 50 Q29 14 55 14 Q81 14 81 50', 'none', 'stroke-width="7" stroke="#35d0c0"') + R(22, 44, 13, 22, 6, '#35d0c0') + R(75, 44, 13, 22, 6, '#35d0c0') + P('M43 58 Q48 62 52 58 M59 58 Q64 62 68 58', 'none', 'stroke="#8d6aa8"') + T(55, 114, 20, 'GG', '#fff') } },
-    { id: 'gym', n: 'Anh Gym Bắp Chuối', d: 'cơ bắp cuồn cuộn, băng đô đỏ', o: { shirt: '#2f3648', hair: '#2d2a33', extra: C(20, 96, 13, '#f2c79c') + C(90, 80, 13, '#f2c79c') + R(32, 32, 46, 9, 3, '#e8352c') + T(55, 114, 17, 'GYM', '#ffd84a') } },
-    { id: 'non', n: 'Bà Năm Nón Lá', d: 'đội nón lá, áo bà ba tím', o: { shirt: '#a86be0', hat: 'non', hair: '#dfe3ea' } },
+    { id: 'curl', n: 'Cô Ba Lô Cuốn', d: 'tóc cuốn lô đủ màu, ngậm tăm', o: { shirt: '#ff8fbf', long: 1, hair: '#2d2a33', mood: 'smile', body: [[44, 126], [66, 142], [86, 122], [46, 158], [84, 160]].map(p => C(p[0], p[1], 5, '#ffe45c', N)).join(''), extra: curlers + P('M57 90 L36 100', 'none', 'stroke="#c98a3a" stroke-width="4"') } },
+    { id: 'mask', n: 'Chị Bảy Dưa Leo', d: 'đắp mặt nạ dưa leo, quấn khăn', o: { shirt: '#fff', long: 1, hair: '#7cc7f0', skin: '#dff3d6', noeyes: 1, mood: 'flat', body: P('M50 104 L65 124 L80 104 M38 146 L93 146', 'none', 'stroke="#9fb2c6"'), extra: cucumber(46) + cucumber(84) + P('M12 62 Q8 8 62 5 Q124 4 118 62 Q65 32 12 62 Z', '#7cc7f0') + P('M62 7 Q80 20 70 38') } },
+    { id: 'tank', n: 'Chú Tám Quần Hoa', d: 'áo ba lỗ, quần đùi hoa, hói', o: { shirt: '#fff', hair: SKIN, pants: SKIN, bald: 1, ears: 1, body: P('M35 146 Q65 152 95 146 L99 174 L70 174 L65 162 L60 174 L31 174 Z', '#ff7a3c') + [[43, 156], [54, 166], [77, 157], [88, 167]].map(p => C(p[0], p[1], 3.8, '#ffe45c', N)).join(''), extra: P('M46 84 Q56 74 65 81 Q74 74 84 84 Q74 88 65 86 Q56 88 46 84 Z', K) + L(48, 28, 12, 6, '#fff', `${N} opacity=".6" transform="rotate(-24 48 28)"`) } },
+    { id: 'gamer', n: 'Bé Bi Game Thủ', d: 'tai nghe xanh, mắt thâm quầng', o: { shirt: '#7a3ff2', hair: '#2d2a33', body: T(65, 142, 25, 'GG', '#fff'), extra: P('M13 62 Q12 7 65 7 Q118 7 117 62', 'none', `stroke-width="13"`) + P('M13 62 Q12 7 65 7 Q118 7 117 62', 'none', 'stroke-width="7" stroke="#35d0c0"') + R(3, 50, 19, 36, 9, '#35d0c0') + R(108, 50, 19, 36, 9, '#35d0c0') + P('M36 76 Q46 85 56 76 M74 76 Q84 85 94 76', 'none', 'stroke="#8d6aa8" stroke-width="4"') } },
+    { id: 'gym', n: 'Anh Gym Bắp Chuối', d: 'cơ bắp cuồn cuộn, băng đô đỏ', o: { shirt: '#2f3648', hair: '#2d2a33', body: C(24, 128, 15, SKIN) + C(110, 106, 15, SKIN) + T(65, 140, 21, 'GYM', '#ffd84a'), extra: P('M14 46 Q65 22 116 46 L117 60 Q65 36 13 60 Z', '#e8352c') } },
+    { id: 'non', n: 'Bà Năm Nón Lá', d: 'đội nón lá, áo bà ba tím', o: { shirt: '#a86be0', hair: '#dfe3ea', body: P('M65 104 L65 158') + [118, 132, 146].map(y => C(70, y, 2, '#fff', N)).join(''), extra: P('M2 54 Q30 26 65 3 Q100 26 128 54 Q65 74 2 54 Z', '#e9cc8c') + P('M30 58 L60 10 M65 62 L65 9 M100 58 L70 10', 'none', 'stroke="#c9a65c" stroke-width="2"') } },
   ];
   CUST.forEach(c => { src['c_' + c.id] = customer(c.o); });
   const door = (x, y, f) => R(x, y, 130, 236, 4, f) + R(x + 16, y + 18, 98, 84, 4, 'none') + R(x + 16, y + 122, 98, 94, 4, 'none');
