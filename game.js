@@ -65,6 +65,8 @@
     return { ...lv, id, n, item: D.ITEMS[k], shop: D.SHOPS[k], from: `Số ${1 + Math.floor(r() * 90)} ${pick(r, D.STREETS)}`, to: `Số ${1 + Math.floor(r() * 90)} ${pick(r, D.STREETS)}`,
       time: Math.ceil((lv.len / V * lv.ease + 2.5 + (lv.boss ? 11 : 0) + lv.lights.length * 3) / 5) * 5, route: route(r, lv.turns) };
   }
+  const mystery = o => o.hidden ? D.PROFILE[o.cust] : null; // the profile, when the customer has to be deduced
+  const profile = q => `<div class="prof"><small>Hồ sơ khách</small>${q.rows.map(r => `<p><span>${r[0]}</span>${r[1]}</p>`).join('')}<b>Tới nơi có ba người. Đoán xem ai đặt đơn này!</b></div>`;
   const custOf = o => A.CUST.find(c => c.id === o.cust);
   const meters = u => Math.round(u * 3 / 10) * 10;
 
@@ -90,9 +92,9 @@
     $('pnow').textContent = clock(D.LEVELS[sel - 1], 0); // the hour this order comes in
     const f = $('feed'); f.scrollTop = 0;
     const o = makeLevel(sel), again = sel < save.level;
-    f.innerHTML = `<article class="card"><div class="oh"><div class="who"><i style="background-image:url(&quot;${A.url(A.src['c_' + o.cust]).replace(/'/g, '%27')}&quot;)"></i><div><span class="fine">Người đặt</span><b>${custOf(o).n}</b></div></div><span class="pay">${cash(again ? o.pay / 2 : o.pay)}</span></div><h3>${o.item}</h3>
+    f.innerHTML = `<article class="card${o.crew ? ' brief' : ''}"><div class="oh"><div class="who">${mystery(o) ? '<i class="anon">?</i>' : `<i style="background-image:url(&quot;${A.url(A.src['c_' + o.cust]).replace(/'/g, '%27')}&quot;)"></i>`}<div><span class="fine">Người đặt</span><b>${mystery(o) ? mystery(o).nick : custOf(o).n}</b></div></div><span class="pay">${cash(again ? o.pay / 2 : o.pay)}</span></div><h3>${o.item}</h3>
         <canvas id="omap" width="640" height="400"></canvas><p class="pt"><b>${o.shop}</b><span>${o.from}</span></p><p class="pt to"><b>Giao tới</b><span>${o.to}</span></p>
-        <p class="tip"><small>Ghi chú của khách</small>“${o.note}”</p>${o.crew ? crewCard(o) : ''}<div class="ft"><span class="fine">Giao trước ${clock(o, o.time)}</span><button class="btn" data-go="${sel}">Nhận đơn</button></div></article>`;
+        <p class="tip"><small>Ghi chú của khách</small>“${o.note}”</p>${mystery(o) ? profile(mystery(o)) : ''}${o.crew ? crewCard(o) : ''}<div class="ft"><span class="fine">Giao trước ${clock(o, o.time)}</span><button class="btn" data-go="${sel}">Nhận đơn</button></div></article>`;
     drawMap(f.querySelector('canvas'), o, 0);
   }
   $('play').onclick = () => { beep(520, .12, 'triangle', .05, 900); save.story ? phone() : story(0, 'intro'); };
@@ -282,7 +284,7 @@
 
   function update(dt) {
     R.t += dt; R.inv -= dt; R.slow -= dt; R.shake -= dt;
-    const o = R.o, held = !!R.boss; let sp = V * (R.slow > 0 ? .4 : 1) * (R.buff.half ? .5 : R.buff.boost ? 1.9 : R.buff.speed ? 1.35 : 1) * (R.buff.jam || R.buff.broken ? .7 : 1) * (R.fuel > 0 ? 1 : .55) * (R.buff.sick || R.buff.sun || R.buff.cold ? .62 : 1);
+    const o = R.o, held = !!R.boss; let sp = V * (R.asked && mystery(o) ? .7 : 1) * (R.slow > 0 ? .4 : 1) * (R.buff.half ? .5 : R.buff.boost ? 1.9 : R.buff.speed ? 1.35 : 1) * (R.buff.jam || R.buff.broken ? .7 : 1) * (R.fuel > 0 ? 1 : .55) * (R.buff.sick || R.buff.sun || R.buff.cold ? .62 : 1);
     // a light starts counting when it is close: riding normally just misses the green, the speed pad makes it
     const lamp = R.ents.find(e => e.t === 'light' && e.z > 1);
     if (lamp && lamp.z < 44) {
@@ -320,11 +322,11 @@
     });
     // finish line: three people wait, only one ordered
     if (!R.end && !held && !R.ev.some(e => e.t === 'boss') && o.len - R.dist < FAR) {
-      const other = A.CUST.filter(c => c.id !== o.cust), a = Math.floor(R.r() * other.length), b = (a + 1 + Math.floor(R.r() * (other.length - 1))) % other.length, ids = [o.cust, other[a].id, other[b].id];
+      const other = A.CUST.filter(c => c.id !== o.cust), a = Math.floor(R.r() * other.length), b = (a + 1 + Math.floor(R.r() * (other.length - 1))) % other.length, ids = o.others ? [o.cust, ...o.others] : [o.cust, other[a].id, other[b].id];
       ids.sort(() => R.r() - .5); R.end = { t: 'end', z: o.len - R.dist, ids }; R.end.born = -9; R.ents.push(R.end); beep(660, .1); setTimeout(() => beep(880, .14), 120);
     }
     move(dt); hud();
-    if (R.end && !R.asked && R.pz.open && R.end.z < 32) { R.asked = 1; hint(`<b class="ask">Chọn người cần giao</b>${custOf(o).d}`, 12); } // once the roadblock is gone, so nothing covers it
+    if (R.end && !R.asked && R.pz.open && R.end.z < 32) { R.asked = 1; hint(mystery(o) ? `<b class="ask">Ai là khách của bạn?</b>${mystery(o).short.join(' · ')}` : `<b class="ask">Chọn người cần giao</b>${custOf(o).d}`, 12); } // once the roadblock is gone, so nothing covers it
     if (R.end && R.end.z <= 2.2 && R.state === 'ride') { const i = R.x < -.33 ? 0 : R.x > .33 ? 2 : 1; R.got = R.end.ids[i]; finish(true); }
   }
 
@@ -403,15 +405,15 @@
   function team() {
     const o = R.o, box = $('team'); $('ride').classList.toggle('hascrew', !!o.crew && R.state !== 'home'); if (!o.crew) return;
     const key = o.id; if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = o.crew.map((id, i) => `<button data-id="${id}" aria-label="Giao việc cho ${D.CREW[id].n}: ${D.CREW[id].skill}"><i style="background-image:url(&quot;${A.url(A.src['c_' + id]).replace(/'/g, '%27')}&quot;)"></i><b>${D.CREW[id].n}</b><span></span></button>`).join(''); }
-    const call = !!waiting(); box.classList.toggle('call', call);
+    const call = !!waiting(); box.classList.toggle('call', call);  box.classList.toggle('done', !!R.pz.open); // no jobs left: clear the view for the people at the door
     for (const b of box.children) { const used = !!R.used[b.dataset.id], t = used ? 'đã giúp' : D.CREW[b.dataset.id].skill; b.disabled = used; if (b.lastElementChild.textContent !== t) b.lastElementChild.textContent = t; }
   }
   $('team').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) assign(b.dataset.id); });
   $('team').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !e.detail) assign(b.dataset.id); }); // keyboard and screen readers
   function openPhone() {
     if (!R || R.state !== 'ride') return; R.state = 'pause'; const o = R.o, c = custOf(o), late = o.time + R.extra - R.t;
-    sheet(`<div class="bh"><span>Level ${o.n}</span><span>${cash(save.money)}</span></div><canvas id="big" width="740" height="440"></canvas><div class="in"><h2>Giao cho ${c.n}</h2><b>${o.to}</b><p class="q">“${o.note}”</p>
-      <div class="kv"><span>Nhận diện</span><b style="white-space:normal;text-align:right">${c.d}</b></div>${o.crew ? crewCard(o, R.used, R.pz.jobs.length - R.ev.filter(e => e.t === 'job').length - R.ents.filter(e => e.t === 'job').length) : R.pz.open ? '' : `<div class="kv"><span>${D.WALLS[R.pz.wall].n} cuối đường</span><b>${R.pow >= R.pz.need ? 'đủ ❤️ phá' : `thiếu ${R.pz.need - R.pow} ❤️`}</b></div>`}<div class="kv"><span>Còn lại</span><b>${meters(Math.max(0, o.len - R.dist))} m</b></div><div class="kv"><span>Bây giờ</span><b>${clock(o, R.t)}</b></div><div class="kv"><span>Giao trước</span><b class="${late < 10 ? 'neg' : ''}">${clock(o, o.time + R.extra)}</b></div>
+    sheet(`<div class="bh"><span>Level ${o.n}</span><span>${cash(save.money)}</span></div><canvas id="big" width="740" height="440"></canvas><div class="in"><h2>${mystery(o) ? 'Khách là ai đây?' : 'Giao cho ' + c.n}</h2><b>${o.to}</b><p class="q">“${o.note}”</p>
+      ${mystery(o) ? profile(mystery(o)) : `<div class="kv"><span>Nhận diện</span><b style="white-space:normal;text-align:right">${c.d}</b></div>`}${o.crew ? crewCard(o, R.used, R.pz.jobs.length - R.ev.filter(e => e.t === 'job').length - R.ents.filter(e => e.t === 'job').length) : R.pz.open ? '' : `<div class="kv"><span>${D.WALLS[R.pz.wall].n} cuối đường</span><b>${R.pow >= R.pz.need ? 'đủ ❤️ phá' : `thiếu ${R.pz.need - R.pow} ❤️`}</b></div>`}<div class="kv"><span>Còn lại</span><b>${meters(Math.max(0, o.len - R.dist))} m</b></div><div class="kv"><span>Bây giờ</span><b>${clock(o, R.t)}</b></div><div class="kv"><span>Giao trước</span><b class="${late < 10 ? 'neg' : ''}">${clock(o, o.time + R.extra)}</b></div>
       <button class="btn" id="go">Chạy tiếp</button><button class="btn line" id="quit">Về nhà</button></div>`);
     drawMap($('big'), o, Math.max(.001, R.dist / o.len));
     $('go').onclick = () => { hideSheet(); R.state = 'ride'; }; $('quit').onclick = () => home();
@@ -445,7 +447,7 @@
     beep(right ? 523 : 200, .2, 'triangle', .07, right ? 1046 : 90);
     const run = R, receipt = () => {
       if (R !== run || run.closed) return; run.closed = 1; run.skip = null; const next = o.n < LAST;
-      sheet(`<div class="in">${face}<h2>${title}</h2>${right ? `<p class="big">${starRow(stars)}</p>` : ''}<p class="q">${line}</p>${right ? rows.map(q => `<div class="kv"><span>${q[0]}</span><b class="${q[1] < 0 ? 'neg' : 'pos'}">${signed(q[1])}</b></div>`).join('') + `<div class="kv t"><span>Tổng</span><b>${signed(sum)}</b></div>${stars < 3 ? `<p class="q">Thiếu sao vì: ${[late ? 'giao trễ' : '', R.hits ? 'bị va chạm' : ''].filter(Boolean).join(', ')}.</p>` : ''}` : `<p class="q">Đơn này của ${custOf(o).n}: ${custOf(o).d}</p>`}<button class="btn" id="ok">${!right ? `Chơi lại level ${o.n}` : first ? 'Về phòng trọ' : next ? `Tới level ${o.n + 1}` : 'Về nhà'}</button></div>`);
+      sheet(`<div class="in">${face}<h2>${title}</h2>${right ? `<p class="big">${starRow(stars)}</p>` : ''}<p class="q">${line}</p>${right ? rows.map(q => `<div class="kv"><span>${q[0]}</span><b class="${q[1] < 0 ? 'neg' : 'pos'}">${signed(q[1])}</b></div>`).join('') + `<div class="kv t"><span>Tổng</span><b>${signed(sum)}</b></div>${stars < 3 ? `<p class="q">Thiếu sao vì: ${[late ? 'giao trễ' : '', R.hits ? 'bị va chạm' : ''].filter(Boolean).join(', ')}.</p>` : ''}` : `<p class="q">${mystery(o) ? 'Không phải người này. Đọc kỹ lại hồ sơ rồi đoán tiếp nha!' : `Đơn này của ${custOf(o).n}: ${custOf(o).d}`}</p>`}<button class="btn" id="ok">${!right ? `Chơi lại level ${o.n}` : first ? 'Về phòng trọ' : next ? `Tới level ${o.n + 1}` : 'Về nhà'}</button></div>`);
       $('ok').onclick = () => !right ? startRide(o) : first ? night(o.n) : home(next ? o.n + 1 : o.n);
     };
     R.bubbles = [];
@@ -517,7 +519,7 @@
     for (const f of R.fx) if (f.img) list.push({ z: f.z, f: () => sprite(f.img, f.x, f.z, f.dw || .36, { rot: f.soft ? 0 : f.fly * f.a * 7, piv: .5, y: Math.sin(Math.min(1, f.a) * Math.PI) * (f.soft ? .18 : .7), alpha: 1 - Math.max(0, f.a - .7) * 2.4, shadow: 0 }) });
     tops = []; list.sort((a, b) => b.z - a.z).forEach(q => { if (q.z > -3.6) q.f(); }); tops.forEach(f => f());
     // destination pin on the horizon
-    if (!R.end && R.state !== 'home') { const p = P(0, 0, 60), y = hy - 14 + (reduce ? 0 : Math.sin(R.t * 3) * 3); ctx.fillStyle = '#12924f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p[0], y - 22, 12, Math.PI * .85, Math.PI * .15); ctx.lineTo(p[0], y); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p[0], y - 23, 4.5, 0, TAU); ctx.fill(); p[0] = clamp(p[0], 70, cw - 70); label(meters(Math.max(0, R.o.len - R.dist)) + ' m', p[0], y - 41, 15); label(custOf(R.o).n, p[0], y - 59, 14, '#d6ffe2'); }
+    if (!R.end && R.state !== 'home') { const p = P(0, 0, 60), y = hy - 14 + (reduce ? 0 : Math.sin(R.t * 3) * 3); ctx.fillStyle = '#12924f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p[0], y - 22, 12, Math.PI * .85, Math.PI * .15); ctx.lineTo(p[0], y); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p[0], y - 23, 4.5, 0, TAU); ctx.fill(); p[0] = clamp(p[0], 70, cw - 70); label(meters(Math.max(0, R.o.len - R.dist)) + ' m', p[0], y - 41, 15); label(mystery(R.o) ? mystery(R.o).nick : custOf(R.o).n, p[0], y - 59, 14, '#d6ffe2'); }
     for (const f of R.fx) if (f.t) { const p = P(f.x, f.y + f.a * .5, Math.max(-.5, f.z)); ctx.globalAlpha = clamp(2.2 - f.a * 2, 0, 1); label(f.t, clamp(p[0], 60, cw - 60), p[1], clamp(30 * p[2], 14, 24), f.c); ctx.globalAlpha = 1; }
     if (R.buff.broken) for (let i = 0; i < 4; i++) { const k = reduce ? i / 4 : (R.t * .9 + i / 4) % 1, p = P(R.x + Math.sin(i * 5) * .07, .12 + k * .5, -.3); ctx.fillStyle = `rgba(60,64,76,${.6 * (1 - k)})`; ctx.beginPath(); ctx.arc(p[0], p[1], 7 + k * 15, 0, TAU); ctx.fill(); }
     R.bubbles.forEach(bubble);
