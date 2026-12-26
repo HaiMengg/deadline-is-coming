@@ -1,6 +1,7 @@
 // Content and tuning. Money is in thousands of đồng.
 window.DATA = {
   RENT: 300,
+  HURRY: 12, // minutes left when the edge of the screen starts to beat red
   PACE: 1.15, // how fast the whole game runs: riding, clock and rests together, so changing it leaves the balance alone
   // One level = one order = one day. Each level adds one new thing.
   // need: hearts the final roadblock asks for, as a share of a perfect run. red: share of obstacles too strong for the best run so far.
@@ -111,20 +112,20 @@ window.DATA = {
     stools: { req: [2, 9], w: 0.26, dw: 0.68, v: 0, coin: 2, say: ['Trà đá không em?'], bye: ['Dọn hàng! Dọn hàng!'] },
     uncle: { req: [3, 9], alive: 1, w: 0.16, dw: 0.44, v: 0, walk: .22, coin: 2, say: ['Dzô! Trăm phần trăm!', 'Anh chưa có xỉn...'], bye: ['Thôi anh về nha!'] },
     aunties: { req: [6, 16], alive: 1, w: 0.34, dw: 0.86, v: 0, coin: 3, say: ['Hai ba, lắc hông!'], bye: ['Mất cả nhịp!'] },
-    ninja: { req: [4, 14], alive: 1, w: 0.18, dw: 0.5, v: 4, walk: .28, coin: 3, say: ['Xi nhan trái, rẽ phải!', 'Nắng quá không thấy đường!'], bye: ['Ơ cái thằng này!'] },
-    balloon: { req: [4, 14], alive: 1, w: 0.21, dw: 0.56, v: 3.5, coin: 3, say: ['Bóng bay đê!'], bye: ['Bay hết rồi!'] },
+    ninja: { req: [4, 14], alive: 1, w: 0.18, dw: 0.45, v: 4, walk: .28, coin: 3, say: ['Xi nhan trái, rẽ phải!', 'Nắng quá không thấy đường!'], bye: ['Ơ cái thằng này!'] },
+    balloon: { req: [4, 14], alive: 1, w: 0.21, dw: 0.5, v: 3.5, coin: 3, say: ['Bóng bay đê!'], bye: ['Bay hết rồi!'] },
     cart: { req: [5, 16], alive: 1, w: 0.28, dw: 0.72, v: 1, coin: 3, say: ['Bánh mì nóng giòn đây!'], bye: ['Từ từ, đổ xe bánh!'] },
     tin: { req: [9, 99], w: 0.37, dw: 0.92, v: 3, coin: 4, say: ['Tôn sắc lắm nha!'], bye: ['Rớt tôn rồi!'] },
     barrier: { req: [7, 99], w: 0.35, dw: 0.88, v: 0, coin: 3, say: ['Đào lên rồi lấp lại.'], bye: ['Hết kinh phí, nghỉ!'] },
     buffalo: { req: [10, 99], alive: 1, w: 0.3, dw: 0.78, v: .5, coin: 5, say: ['Bòooo... à không, trâu.'], bye: ['Về ruộng đây!'] },
   },
   OVERTAKE: {
-    punk: { w: .13, dw: .39, say: ['Tránh ra cho người ta bốc đầu!', 'Xe em không có phanh!', 'Ê, đua không?'] },
-    ninja: { w: .14, dw: .39, say: ['Đi chậm thế con!', 'Cô vội đón cháu!'] },
-    car1: { w: 0.24, dw: 0.6, say: ['Bíp bíp! Vợ tui sắp đẻ!', 'Mượn đường tí nha!'] },
-    car2: { w: 0.24, dw: 0.6, say: ['Tui mới lái, né tui ra!', 'Phanh là cái nào ta?'] },
-    bus: { w: 0.24, dw: 0.56, say: ['Hà Nội Hà Nội, lên xe em ơi!', 'Còn chỗ, còn chỗ!'] },
-    balloon: { w: .16, dw: .42, say: ['Gạt chân chống kìa em!', 'Bóng này chạy bằng gió!'] },
+    punk: { w: .13, dw: .35, say: ['Tránh ra cho người ta bốc đầu!', 'Xe em không có phanh!', 'Ê, đua không?'] },
+    ninja: { w: .14, dw: .35, say: ['Đi chậm thế con!', 'Cô vội đón cháu!'] },
+    car1: { w: 0.27, dw: 0.68, say: ['Bíp bíp! Vợ tui sắp đẻ!', 'Mượn đường tí nha!'] },
+    car2: { w: 0.27, dw: 0.68, say: ['Tui mới lái, né tui ra!', 'Phanh là cái nào ta?'] },
+    bus: { w: 0.26, dw: 0.62, say: ['Hà Nội Hà Nội, lên xe em ơi!', 'Còn chỗ, còn chỗ!'] },
+    balloon: { w: .16, dw: .4375, say: ['Gạt chân chống kìa em!', 'Bóng này chạy bằng gió!'] },
   },
   // Trade boards: every side gives something (up) and costs something (down), so the right one depends on the moment.
   // buff = [name, seconds], time = street minutes (real seconds), coins = thousands, hp = hearts.
