@@ -496,13 +496,13 @@
   }
   function house(k, s, z, B) {
     const id = Math.abs(k * 7 + (s > 0 ? 3 : 0)), a = Math.max(z, -3.6), b = z + B - .25; if (b < -3.4) return;
-    const h = 1.5 + id % 4 * .38, x = s * 1.72, col = HOUSE[id % HOUSE.length], u = f => lerp(z, z + B - .25, f), vis = f => Math.max(u(f), -3.6);
+    const h = 2.2 + id % 4 * .46, x = s * 1.72, col = HOUSE[id % HOUSE.length], u = f => lerp(z, z + B - .25, f), vis = f => Math.max(u(f), -3.6);
     if (z > -3.4) quad(P(x, 0, z), P(x + s * 2, 0, z), P(x + s * 2, h, z), P(x, h, z), '#8d8478'); // end wall
     quad(P(x, 0, a), P(x, 0, b), P(x, h, b), P(x, h, a), col);
     const win = (f0, f1, y0, y1, c) => { if (u(f1) > -3.5) quad(P(x, y0, vis(f0)), P(x, y0, u(f1)), P(x, y1, u(f1)), P(x, y1, vis(f0)), c); };
-    win(.1, .9, 0, .52, R.sky === 'night' ? '#ffdf94' : '#5c6675');
-    for (let y = .86; y + .3 < h; y += .46) { const c = R.sky === 'night' && (id + y * 10 | 0) % 2 ? '#ffdf94' : '#7fa9c4'; win(.14, .4, y, y + .28, c); win(.58, .84, y, y + .28, c); }
-    const aw = AWN[id % 4]; quad(P(x, .68, a), P(x, .68, b), P(x - s * .26, .54, b), P(x - s * .26, .54, a), aw);
+    win(.1, .9, 0, .74, R.sky === 'night' ? '#ffdf94' : '#5c6675');
+    for (let y = 1.1; y + .3 < h; y += .46) { const c = R.sky === 'night' && (id + y * 10 | 0) % 2 ? '#ffdf94' : '#7fa9c4'; win(.14, .4, y, y + .28, c); win(.58, .84, y, y + .28, c); }
+    const aw = AWN[id % 4]; quad(P(x, .92, a), P(x, .92, b), P(x - s * .26, .78, b), P(x - s * .26, .78, a), aw);
   }
   const even = z => Math.min(1, 1 / sc(z)); // behind the rider nothing grows any further, so overtakers stay the shipper's size
   const seen = (w, z) => w * (1 + .45 * (1 - sc(Math.max(0, z)))); // draw far things a little bigger than true perspective so they read early
