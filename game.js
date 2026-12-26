@@ -57,34 +57,32 @@
     const P = pts.map(p => [.5 + (p[0] - (a + b) / 2) * s, .5 + (p[1] - (c + d) / 2) * s]);
     return measure(P);
   }
-  function measure(P) { // lengths and turns of a line on the map
-    const seg = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])), tot = seg.reduce((x, y) => x + y, 0);
+  function measure(P, given) { // lengths and turns of a line on the map
+    const seg = given || P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])), tot = seg.reduce((x, y) => x + y, 0);
     const turns = []; let acc = 0;
     for (let i = 0; i < seg.length - 1; i++) { acc += seg[i] / tot; const u = [P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]], w = [P[i + 2][0] - P[i + 1][0], P[i + 2][1] - P[i + 1][1]]; turns.push({ at: acc, dir: Math.sign(u[0] * w[1] - u[1] * w[0]) }); }
     return { P, seg, tot, turns };
   }
-  // A random map for levels with `map`: start, junction, three roads to one point, junction, three roads, finish. UNIT = road units per map step.
-  const UNIT = 36, COMMON = [60, 84, 80]; // length of the shared stretches: before the first junction, between, after the second
+  // A random map for levels with `map`, always drawn from the bottom up so left on the map is left on the road:
+  // start, junction, three roads to the point straight ahead, junction, three roads, finish. Which road goes where is random.
+  // Road lengths are set here and not taken from the drawing, which only has to be easy to read.
+  const COMMON = [60, 84, 80]; // length of the shared stretches: before the first junction, between, after the second
   function makeMap(r) {
-    const V = [[0, -1], [1, 0], [0, 1], [-1, 0]]; let at = [0, 0], h = Math.floor(r() * 4); const all = [at], pre = [at], parts = [];
-    const go = (a, b) => { const f = V[h], q = V[(h + 1) % 4]; return [at[0] + q[0] * a + f[0] * b, at[1] + q[1] * a + f[1] * b]; };
-    at = go(0, COMMON[0] / UNIT); all.push(at);
+    let y = .9; const start = [.5, y], parts = [], TALL = .2, LINK = .1; y -= .09;
     for (let i = 0; i < 2; i++) {
-      const c = r() < .5 ? -1 : 1, o = -c, w = 1.3 + r() * .25, l = 1.4 + r() * .25, out = .4 + r() * .25, up = l + .4 + r() * .15, mid = r() < .5; // mid: the alley goes straight on
-      const roads = []; const put = (type, lane, pts) => { const P = [at, ...pts.map(p => go(p[0], p[1]))]; roads[lane + 1] = { type, P, len: P.slice(1).reduce((s, p, j) => s + Math.hypot(p[0] - P[j][0], p[1] - P[j][1]), 0) * UNIT }; all.push(...P); };
-      put('chill', c, [[c * out, 0], [c * out, up], [o * w, up], [o * w, l]]);
-      const z = [[.4 / 1.4, 0], [.5 / 1.4, .5 / 1.5], [1 / 1.4, .75 / 1.5], [1.05 / 1.4, 1.15 / 1.5], [1, 1]];
-      put('alley', mid ? 0 : o, mid ? z.map(p => [o * p[1] * w, p[0] * l]) : z.map(p => [o * p[0] * w, p[1] * l]));
-      put('short', mid ? o : 0, mid ? [[o * w, 0], [o * w, l]] : [[0, l], [o * w, l]]);
-      const J = at; at = go(o * w, l); h = (h + (o > 0 ? 1 : 3)) % 4; const M = at; at = go(0, COMMON[i + 1] / UNIT); all.push(at); parts.push({ J, M, roads, next: at });
+      const J = [.5, y], M = [.5, y - TALL], types = ['short', 'chill', 'alley']; for (let a = 2; a > 0; a--) { const b = Math.floor(r() * (a + 1)); [types[a], types[b]] = [types[b], types[a]]; }
+      const roads = types.map((type, lane) => {
+        const x = .5 + (lane - 1) * .22, up = type === 'alley' ? [[x, y - .03], [x + .035, y - .07], [x - .035, y - .13], [x, y - .17]] : [], P = [J, ...(lane === 1 ? [] : [[x, y]]), ...up, ...(lane === 1 ? [] : [[x, y - TALL]]), M];
+        const len = { short: 100, chill: 168, alley: 82 }[type] + r() * 12; return { type, P, len, seg: share(P, len) };
+      });
+      y -= TALL + LINK; parts.push({ J, M, roads, next: [.5, y] });
     }
-    const xs = all.map(p => p[0]), ys = all.map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys), s = .74 / Math.max(b - a, d - c), fit = p => [.5 + (p[0] - (a + b) / 2) * s, .5 + (p[1] - (c + d) / 2) * s];
-    parts.forEach(q => { q.J = fit(q.J); q.M = fit(q.M); q.next = fit(q.next); q.roads.forEach(e => { e.P = e.P.map(fit); }); });
-    return { start: fit(pre[0]), parts, k: UNIT / s };
+    return { start, parts };
   }
+  const share = (P, len) => { const s = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])), t = s.reduce((a, b) => a + b, 0); return s.map(q => q / t * len); }; // spreads a length over a line
   function follow(o, picks) { // the line through the map for the roads picked so far; the short road stands in for the rest
-    const m = o.map, P = [m.start]; m.parts.forEach((q, i) => { const n = picks[i] == null ? q.roads.findIndex(e => e.type === 'short') : picks[i]; P.push(...q.roads[n].P); }); P.push(m.parts[1].next);
-    o.route = measure(P); o.len = o.route.tot * m.k;
+    const m = o.map, P = [m.start], seg = [COMMON[0]]; m.parts.forEach((q, i) => { const n = picks[i] == null ? q.roads.findIndex(e => e.type === 'short') : picks[i]; P.push(...q.roads[n].P); seg.push(...q.roads[n].seg, COMMON[i + 1]); }); P.push(m.parts[1].next);
+    o.route = measure(P, seg); o.len = o.route.tot;
   }
   let roll = Math.random(); // changes each time an order is opened: same road, new customer and new jobs
   function mix(o) {
@@ -146,7 +144,7 @@
     const f = $('feed'); f.scrollTop = 0;
     const o = makeLevel(sel), again = sel < save.level;
     f.innerHTML = `<article class="card${o.crew ? ' brief' : ''}${o.map ? ' plan' : ''}"><div class="oh"><div class="who">${mystery(o) ? '<i class="anon">?</i>' : `<i style="background-image:url(&quot;${A.url(A.src['c_' + o.cust]).replace(/'/g, '%27')}&quot;)"></i>`}<div><span class="fine">Người đặt</span><b>${mystery(o) ? 'Khách giấu tên' : custOf(o).n}</b></div></div><span class="pay">${cash(again ? o.pay / 2 : o.pay)}</span></div><h3>${o.item}</h3>
-        <canvas id="omap" width="640" height="${o.map ? 560 : 400}"></canvas>${o.map ? legend() : ''}<p class="pt"><b>${o.shop}</b><span>${o.from}</span></p><p class="pt to"><b>Giao tới</b><span>${o.to}</span></p>
+        <canvas id="omap" width="640" height="${o.map ? 600 : 400}"></canvas>${o.map ? legend() : ''}<p class="pt"><b>${o.shop}</b><span>${o.from}</span></p><p class="pt to"><b>Giao tới</b><span>${o.to}</span></p>
         <p class="tip"><small>Ghi chú của khách</small>“${o.note}”</p>${mystery(o) ? profile(mystery(o)) : ''}${o.crew ? crewCard(o) : ''}<div class="ft"><span class="fine">Giao trước ${clock(o, o.time)}</span><button class="btn" data-go="${sel}">Nhận đơn</button></div></article>`;
     drawMap(f.querySelector('canvas'), o, 0);
   }
@@ -173,7 +171,7 @@
     for (const P of shared) line(P, '#8b93a3', 5 * kr); for (const [e, , on] of all) line(e.P, on ? '#f4661b' : D.ROADS[e.type].c, (e.type === 'alley' ? 3.2 : 5.5) * kr);
     const badge = (p, img) => put(p, () => { g.fillStyle = '#fff'; g.strokeStyle = '#20242e'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 8.5, 0, TAU); g.fill(); g.stroke(); const im = A.img[img]; if (im && im.naturalWidth) { const h = 12 * Math.min(1, im.naturalHeight / im.naturalWidth), w = h * im.naturalWidth / im.naturalHeight; g.drawImage(im, -w / 2, -h / 2, w, h); } });
     const lock = p => put(p, () => { g.fillStyle = '#9a5be0'; g.strokeStyle = '#20242e'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 7.5, 0, TAU); g.fill(); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.arc(0, -1.5, 2.3, Math.PI, 0); g.stroke(); g.fillStyle = '#fff'; g.fillRect(-3.4, -1.5, 6.8, 5); });
-    badge(mid(shared[1], .5), D.JOBS[o.jobs[1]].img); for (const [e, i] of all) { if (e.type === 'short') badge(mid(e.P, .6), D.JOBS[o.jobs[i * 2]].img); if (e.type === 'alley' && picks[i] == null) lock(mid(e.P, .3)); }
+    for (const [e, i] of all) { if (e.type === 'short') badge(mid(e.P, .5), D.JOBS[o.jobs[i * 2]].img); if (e.type === 'alley' && picks[i] == null) lock(mid(e.P, .5)); }
     m.parts.forEach((q, i) => { if (picks[i] == null) put(q.J, () => { g.fillStyle = '#20242e'; g.beginPath(); g.arc(0, 0, 5.5, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.font = '800 9px "Baloo 2",sans-serif'; g.textAlign = 'center'; g.fillText(i + 1, 0, 3.2); }); });
   }
   function drawMap(c, o, t, zoom = 1) {
@@ -182,10 +180,10 @@
     const ox = zoom > 1 ? W / 2 - me.x * S : (W - S) / 2, oy = zoom > 1 ? H / 2 - me.y * S : (H - S) / 2;
     const X = p => ox + p[0] * S, Y = p => oy + p[1] * S, r = rng(o.id);
     g.fillStyle = '#e9dfc8'; g.fillRect(0, 0, W, H); g.lineCap = g.lineJoin = 'round';
-    g.fillStyle = '#b5d99a'; g.beginPath(); g.ellipse(ox + (.15 + r() * .7) * S, oy + (.15 + r() * .7) * S, S * .15, S * .1, 1, 0, TAU); g.fill();
+    if (!o.map) { g.fillStyle = '#b5d99a'; g.beginPath(); g.ellipse(ox + (.15 + r() * .7) * S, oy + (.15 + r() * .7) * S, S * .15, S * .1, 1, 0, TAU); g.fill(); }
     // streets run through every corner of the route so it reads as a grid
     g.strokeStyle = '#fff'; g.lineWidth = 9 * k; g.beginPath();
-    (o.map ? o.map.parts.flatMap(q => [q.J, q.M]) : o.route.P).forEach(p => { g.moveTo(X(p), oy - S); g.lineTo(X(p), oy + 2 * S); g.moveTo(ox - S, Y(p)); g.lineTo(ox + 2 * S, Y(p)); }); g.stroke();
+    if (!o.map) o.route.P.forEach(p => { g.moveTo(X(p), oy - S); g.lineTo(X(p), oy + 2 * S); g.moveTo(ox - S, Y(p)); g.lineTo(ox + 2 * S, Y(p)); }); g.stroke();
     const line = (from, col, w) => { g.strokeStyle = col; g.lineWidth = w * k; g.beginPath(); g.moveTo(X([from.x]), oy + from.y * S); o.route.P.slice(from.i + 1).forEach(p => g.lineTo(X(p), Y(p))); g.stroke(); };
     if (o.map) drawRoads(g, o, X, Y, k, S); else { line(along(o.route, 0), '#c9c2b2', 7); line(me, '#f4661b', 7); }
     const dot = (p, col, rad) => { g.fillStyle = col; g.strokeStyle = '#20242e'; g.lineWidth = 2.5 * k; g.beginPath(); g.arc(X(p), Y(p), rad * k, 0, TAU); g.fill(); g.stroke(); };
@@ -594,7 +592,7 @@
   $('team').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !e.detail) assign(b.dataset.id); }); // keyboard and screen readers
   function openPhone() {
     if (!R || R.state !== 'ride') return; R.state = 'pause'; const o = R.o, c = custOf(o), late = o.time + R.extra - R.t;
-    sheet(`<div class="bh"><span>Level ${o.n}</span><span>${cash(save.money)}</span></div><canvas id="big" width="740" height="${o.map ? 600 : 440}"></canvas>${o.map ? legend() : ''}<div class="in"><h2>${mystery(o) ? 'Khách là ai đây?' : 'Giao cho ' + c.n}</h2><b>${o.to}</b><p class="q">“${o.note}”</p>
+    sheet(`<div class="bh"><span>Level ${o.n}</span><span>${cash(save.money)}</span></div><canvas id="big" width="740" height="${o.map ? 700 : 440}"></canvas>${o.map ? legend() : ''}<div class="in"><h2>${mystery(o) ? 'Khách là ai đây?' : 'Giao cho ' + c.n}</h2><b>${o.to}</b><p class="q">“${o.note}”</p>
       ${mystery(o) ? profile(mystery(o)) : `<div class="kv"><span>Nhận diện</span><b style="white-space:normal;text-align:right">${c.d}</b></div>`}${o.crew ? crewCard(o, rest, R.did) : R.pz.open ? '' : `<div class="kv"><span>${D.WALLS[R.pz.wall].n} cuối đường</span><b>${R.pow >= R.pz.need ? 'đủ ❤️ phá' : `thiếu ${R.pz.need - R.pow} ❤️`}</b></div>`}<div class="kv"><span>Còn lại</span><b>${meters(Math.max(0, o.len - R.dist))} m</b></div><div class="kv"><span>Bây giờ</span><b>${clock(o, R.t)}</b></div><div class="kv"><span>Giao trước</span><b class="${late < 10 ? 'neg' : ''}">${clock(o, o.time + R.extra)}</b></div>
       <button class="btn" id="go">Chạy tiếp</button><button class="btn line" id="quit">Về nhà</button></div>`);
     drawMap($('big'), o, Math.max(.001, R.dist / o.len));
