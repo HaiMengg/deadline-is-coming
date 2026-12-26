@@ -71,8 +71,8 @@ window.DATA = {
     geese: { img: 'goose', how: 'chase', xs: [-.42, .42, 0], dw: .34, n: 'Bầy ngỗng rượt theo', ok: ['non'], say: { non: 'Ngoan, về chuồng bà cho ăn thóc!', gym: 'Á! Nó mổ bắp chân anh!', tank: 'Con này tắt máy chỗ nào vậy con?', curl: 'Cô la một, nó la mười!' } },
     candy: { img: 'candy', how: 'chase', xs: [.5], dw: .44, n: 'Xe kẹo kéo bám đuôi', ok: ['curl'], say: { curl: 'Bớt đi em! Mười ngàn ba cây, không thì thôi!', gym: 'Anh đang kiêng đường mà nó cứ mời...', tank: 'Loa hay ghê, để chú hát một bài!', non: 'Tội nghiệp, bà mua hai chục cây nha.' } },
   },
-  // Openings: half = how far off the middle the rider may be, near = a miss this close is a crash instead of just being stuck. row = the line of robots on the normal road behind an obstacle.
-  SLOT: { half: .13, near: .36, prize: 3, row: { img: 'bot', dw: .36, half: .17, after: 13, n: 'Robot xếp hàng, lách qua khe!' } },
+  // Openings: half = how far off the middle the rider may be, a miss only means being stuck. row = the line of robots on the normal road behind an obstacle.
+  SLOT: { half: .13, prize: 3, row: { img: 'bot', dw: .36, half: .17, after: 13, n: 'Robot xếp hàng, lách qua khe!' } },
   // Levels with `map`: a new map each time, with two junctions. Three roads leave each one and meet again.
   // The red road has a job for one person; that same person is the only one who can open the alley at the other junction.
   // chill.len: how long the easy road is; taking it twice has to end in a late delivery
@@ -100,8 +100,8 @@ window.DATA = {
   PUMP: { n: 'Cây xăng hư máy bơm', say: { tank: 'Máy bơm kẹt rơ-le. Xong, đầy bình luôn!', curl: 'Cô kêu nó ra xăng mà nó im ru!', non: 'Hồi xưa xăng bán bằng chai không hà.', gym: 'Anh bóp hoài mà không ra giọt nào!' } },
   WAY: { at: 14, len: 30, fast: 1.5, bonus: 3, rest: 10, again: 3 }, // fast = riding speed on it, bonus = minutes gained when it skips a job; the entrance is this far before the obstacle; how long the side route is; minutes of rest after opening a gate; minutes until someone who could not open it is back
   // drag = riding speed while something slow or chasing has hold of the rider, tail = minutes it stays with the wrong person, bored = minutes until it leaves by itself
-  // late = seconds after just missing an opening in which sending someone still saves the crash, self = minutes to clear a roadblock alone when nobody is sent, so running out of people never ends a ride
-  JOB: { see: 44, slow: .75, drag: .3, tail: 8, bored: 13, self: 12, late: .7, stuck: 6, bonus: 3, rest: 20, pay: 3 }, // rest = minutes until someone who did a job right can help again (after a wrong pick they are free once the road opens), see = how far ahead a job shows up, slow = riding speed until someone is sent, stuck = minutes lost with the wrong person, bonus = minutes gained with the right one
+  // self = minutes to clear a roadblock alone when nobody is sent, so running out of people never ends a ride
+  JOB: { see: 44, slow: .75, drag: .3, tail: 8, bored: 13, self: 12, stuck: 6, bonus: 3, rest: 20, pay: 3 }, // rest = minutes until someone who did a job right can help again (after a wrong pick they are free once the road opens), see = how far ahead a job shows up, slow = riding speed until someone is sent, stuck = minutes lost with the wrong person, bonus = minutes gained with the right one
   // req = [lowest, highest] strength number it can carry, half-width on the road (road runs -1..1), drawn width, own forward speed
   KINDS: {
     bot: { req: [1, 1], w: 0.14, dw: 0.38, v: -1.2, coin: 1, say: ['Tôi viết code miễn phí!', 'Bạn đã bị tối ưu hóa.', 'Tôi không cần ăn trưa.'], bye: ['Lỗi 404!', 'Mất mạng rồi...', 'Hết token!'] },

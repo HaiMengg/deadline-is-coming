@@ -359,7 +359,7 @@
       if (e.t === 'job') { e.skip = 1; R.did.push(e.k); allDone(); }
       R.waited = 0; R.coins += S.prize; pop(`Lách đẹp! 💵 +${S.prize}`, R.x, 0, '#b8ffcb', .95); hint('Lách qua được luôn! Đỉnh!', 1.8); beep(700, .16, 'triangle', .06, 1300); return true;
     }
-    if (e.t === 'row') crash(e, 'Hụt rồi! Khe hẹp quá.'); else if (d < S.near) e.oops = D.JOB.late; // sending someone right now still saves it
+    if (e.t === 'row') crash(e, 'Hụt rồi! Khe hẹp quá.'); // a job is never a crash: the rider just waits there, and whoever is sent later still counts in full
     return false;
   }
   const allDone = () => { if (R.did.length >= R.pz.jobs.length) R.pz.open = 1; hudAt = 0; };
@@ -381,7 +381,6 @@
   }
   function spend(id, mins) { R.span[id] = R.o.rest || mins; R.used[id] = R.clk + R.span[id]; } // a job well done, then a rest: as long as the level says
   function doJob(e, dt) { // right person: the road opens and they rest a while. Wrong person: stuck in front of it, then they are free again at once. Nobody sent: wait there until someone is. The clock never stops.
-    if (e.oops > 0) { if (e.id) e.oops = 0; else if ((e.oops -= dt) <= 0) { crash(e, 'Hụt rồi! Khe hẹp quá.'); if (R.state !== 'ride') return; } }
     const fresh = slotted(e) && !e.id && !e.tried && (tails(e) ? e.on : e.z < 1.5); if (fresh && slip(e)) return; if (R.state !== 'ride') return;
     const tail = tails(e), near = tail ? !!e.on : e.z < 1.5, j = D.JOBS[e.k], lost = tail ? D.JOB.tail : D.JOB.stuck;
     if (tail && !e.id) {
