@@ -73,7 +73,7 @@
       const J = [.5, y], M = [.5, y - TALL], types = r() < .5 ? ['short', 'alley'] : ['alley', 'short']; if (r() < .5) types.push('chill'); else types.unshift('chill'); // the long road is never the one straight ahead
       const roads = types.map((type, lane) => {
         const x = .5 + (lane - 1) * { short: .15, chill: .32, alley: .15 }[type], up = type === 'alley' ? [...[1, -1, 1, -1, 1].map((q, j) => [x + q * .03, y - .032 - j * .034]), [x, y - .19]] : [], P = [J, ...(lane === 1 ? [] : [[x, y]]), ...up, ...(lane === 1 ? [] : [[x, y - TALL]]), M];
-        const len = { short: 100, chill: 168, alley: 82 }[type] + r() * 12; return { type, P, len, seg: share(P, len) };
+        const len = { short: 100, chill: 168, alley: 82 }[type] + r() * 12; return { type, P, len, seg: type === 'short' && lane !== 1 ? [22, 54, len - 76] : share(P, len) }; /* corners of the short road stay clear of its job and its robots */
       });
       y -= TALL + LINK; parts.push({ J, M, roads, next: [.5, y] });
     }
@@ -263,8 +263,31 @@
     return { ev, r, pz };
   }
 
+  // ---------- the shape of the street: straights, square corners, winding alleys ----------
+  // K = road units (forward) per half road width, RAD = radius of a corner, so the house on the inside is its pivot, ARC = its length.
+  const K = 4, RAD = 1.72 * K, ARC = RAD * Math.PI / 2, THIN = .56;
+  function corners(o, ev) { // moves the corners of a normal level to where nothing needs a straight view, and the map along with them
+    const L = o.len, need = { job: [26, o.ways ? 19 : 7], gate: [15, 5], pow: [15, 5], pad: [15, 36], light: [30, 5], pump: [15, 5], debt: [15, 6], wall: [15, 5], boss: [30, 40] }, clear = a => a > 11 && a + ARC < L - 38 && ev.every(e => !need[e.t] || a + ARC < e.s - need[e.t][0] || a > e.s + need[e.t][1]);
+    let last = 0; const turns = o.route.turns.map(q => { const want = q.at * L; let best = null; for (let a = 12; a < L; a++) if (a > last + (last ? 24 : 0) && clear(a) && (best == null || Math.abs(a - want) < Math.abs(best - want))) best = a; last = best == null ? want : best; return { s: last, dir: q.dir, bad: best == null }; });
+    const cut = [0, ...turns.map(q => q.s), L], tot = o.route.tot; o.route = { ...o.route, seg: cut.slice(1).map((s, i) => (s - cut[i]) / L * tot) };
+    return turns;
+  }
+  function shape() { // the middle line of the street, worked out once and again after every choice
+    const X = [0], Z = [0], H = [0], dt = .25, top = Math.max(0, ...R.turns.map(q => q.s + ARC), ...R.winds.map(q => q.b)) + 2; let x = 0, z = 0;
+    for (let s = 0; s < top; s += dt) { const h = facing(s + dt / 2); x += Math.sin(h) * dt; z += Math.cos(h) * dt; X.push(x); Z.push(z); H.push(facing(s + dt)); }
+    R.line = { X, Z, H, dt };
+    // rows of houses start again after every corner and every crossing
+    R.rows2 = [{ s: -1e3, id: 0, B: 7 }, ...R.turns.map(q => ({ s: q.s + ARC, id: q.s * 3 + q.dir * 11, B: thin(q.s + ARC + 5) < .8 ? 5 : 7 })), ...R.xs.filter(q => !q.d).map(q => ({ s: q.s + 2 * RAD, id: q.s * 3, B: thin(q.s + 2 * RAD + 5) < .8 ? 5 : 7 }))].sort((a, b) => a.s - b.s);
+  }
+  function facing(s) { let h = 0; for (const q of R.turns) h += q.dir * Math.PI / 2 * clamp((s - q.s) / ARC, 0, 1); for (const q of R.winds) h += D.ROADS.alley.swing * weave(q, s); return h; }
+  function weave(q, s) { const t = (s - q.a) / (q.b - q.a) * q.n; return t <= 0 || t >= q.n ? 0 : q.dir * (Math.abs(((t + 1.5) % 2) - 1) * 2 - 1) * -1; } // 0, up to 1, down to -1 and so on, back to 0
+  const steer = s => { for (const q of R.winds) if (s > q.a && s < q.b) return Math.sign(weave(q, s + .05) - weave(q, s - .05)); return 0; };
+  const inTurn = s => R.turns.find(q => s > q.s && s < q.s + ARC);
+  const thin = s => { let w = 1; for (const [a, b] of R.slim) w = Math.min(w, lerp(1, THIN, clamp(Math.min(s - a, b - s) / 4, 0, 1))); return w; }; // an alley is this much of a road
+  function spot(s) { const l = R.line, n = l.H.length - 1, u = s / l.dt; if (u <= 0) return [0, s, 0]; if (u >= n) { const h = l.H[n], d = s - n * l.dt; return [l.X[n] + Math.sin(h) * d, l.Z[n] + Math.cos(h) * d, h]; } const i = Math.floor(u), f = u - i; return [lerp(l.X[i], l.X[i + 1], f), lerp(l.Z[i], l.Z[i + 1], f), lerp(l.H[i], l.H[i + 1], f)]; }
   function newRide(o, p) {
-    R = { o: { ...o }, ...p, clk: 0, nar: 0, kick: 0, road: null, dist: 0, scroll: 0, t: 0, x: 0, tx: 0, shield: save.up.hat, buff: {}, pow: HP(o) + save.up.box, used: {}, span: {}, did: [], right: 0, stuck: 0, path: [], fuel: o.low ? o.len * o.low / TANK : 1, sky: o.weather, flash: 0, wear: '', cough: 0, extra: 0, dx: 0, ents: [], fx: [], bubbles: [], coins: 0, slow: 0, inv: 0, shake: 0, boss: null, end: null, state: 'ride', bend: 0, overAt: 0, hits: 0 };
+    R = { o: { ...o }, ...p, clk: 0, nar: 0, road: null, dist: 0, scroll: 0, t: 0, x: 0, tx: 0, shield: save.up.hat, buff: {}, pow: HP(o) + save.up.box, used: {}, span: {}, did: [], right: 0, stuck: 0, path: [], fuel: o.low ? o.len * o.low / TANK : 1, sky: o.weather, flash: 0, wear: '', cough: 0, extra: 0, dx: 0, ents: [], fx: [], bubbles: [], coins: 0, slow: 0, inv: 0, shake: 0, boss: null, end: null, state: 'ride', bend: 0, overAt: 0, hits: 0, turns: [], winds: [], slim: [], xs: [] };
+    if (!o.map && p.ev.length) R.turns = corners(R.o, p.ev); shape();
   }
   function idle() { newRide(makeLevel(sel), { ev: [], pz: null }); R.state = 'home'; } // the bike cruising behind the home screen
   function startRide(o) {
@@ -404,7 +427,11 @@
   function choose(e) { // the lane the rider is in decides the road; a locked alley sends them the long way
     const m = R.o.map.parts[e.i]; let n = laneOf(); const shut = m.roads[n].type === 'alley' && !e.open; if (shut) n = m.roads.findIndex(q => q.type === 'chill');
     const q = m.roads[n], at = e.s, end = at + q.len, w = D.ROADS[q.type]; e.past = 1; e.took = n; R.picks[e.i] = n; follow(R.o, R.picks);
-    R.road = { type: q.type, at, end, flip: Math.random() < .5 ? 1 : -1 }; R.kick = n - 1 ? 1.5 : 0; R.kdir = n - 1; hudAt = 0;
+    R.road = { type: q.type, at, end, flip: Math.random() < .5 ? 1 : -1 }; hudAt = 0;
+    const d = n - 1, a1 = at + q.seg[0], a2 = end - q.seg[q.seg.length - 1], from = d ? a1 + ARC + 1 : at + 2 * RAD + 1, to = d ? a2 - 1 : end - 3; R.xs.push({ s: at, d, roads: m.roads });
+    if (d) R.turns.push({ s: at, dir: d, open: 1 }, { s: a1, dir: -d }, { s: a2, dir: -d }, { s: end, dir: d });
+    if (q.type === 'alley') { R.slim.push([at + (d ? ARC : 2 * RAD), end]); R.winds.push({ a: from, b: to, n: Math.max(2, Math.round((to - from) / D.ROADS.alley.every)), dir: R.road.flip }); }
+    shape();
     if (q.type !== 'short') { R.did.push(R.o.jobs[e.i * 2]); allDone(); } // that job is on a road not taken
     R.ev.push(...roadside(R.o, e.i, q.type, at, q.len), ...stretch(R.o, e.i + 1, end)); if (!e.i) R.ev.push({ s: end + COMMON[1], t: 'junc', i: 1 });
     hint(shut ? 'Cổng hẻm còn khóa! Đành đi đường xanh.' : `<b class="ask">${w.n}</b>${w.go}`, 2.6); beep(520, .2, 'triangle', .06, 900);
@@ -478,14 +505,15 @@
     R.dx += (clamp(vx * .09, -.22, .22) - R.dx) * Math.min(1, dt * 10);
     // road bends as a turn comes up
     const fork3 = o.map ? Math.min(...[...R.ents, ...R.ev].filter(q => q.t === 'junc' && !q.past).map(q => q.s), 1e9) : 1e9; R.junc = fork3 - R.dist; // nothing beyond an open choice is known yet
-    const nt = o.route.turns.find(q => q.at * o.len > R.dist - 4 && q.at * o.len < fork3 - 1);
-    if (R.road && R.dist > R.road.end) R.road = null; R.kick -= dt;
-    const slim = !!R.road && R.road.type === 'alley'; R.nar += ((slim ? 1 : 0) - R.nar) * Math.min(1, dt * 3); if (R.nar > .02) { const m = lerp(.86, .46, R.nar); R.tx = clamp(R.tx, -m, m); }
-    const dTurn = nt ? nt.at * o.len - R.dist : 1e9;
-    const into = slim ? R.dist - R.road.at : 0, wind = slim && into > 8 && R.road.end - R.dist > 8 ? R.road.flip * (Math.floor((into - 8) / D.ROADS.alley.every) % 2 ? -1 : 1) * D.ROADS.alley.bend : 0; R.wind = wind;
-    R.bend += ((R.kick > 0 ? R.kdir : slim && R.road.end - R.dist > 8 ? wind : dTurn < 30 && !held ? nt.dir : 0) - R.bend) * Math.min(1, dt * (slim ? 3.2 : 1.6));
+    const nt = R.turns.find(q => q.s + ARC > R.dist), now = inTurn(R.dist);
+    if (R.road && R.dist > R.road.end) R.road = null;
+    const slim = !!R.road && R.road.type === 'alley'; R.nar = (1 - thin(R.dist)) / (1 - THIN);
+    const dTurn = nt ? nt.s - R.dist : 1e9;
+    const wind = steer(R.dist) * D.ROADS.alley.bend; R.wind = wind;
+    R.bend += ((now ? now.dir : wind) - R.bend) * Math.min(1, dt * 5);
     // corners push the rider outward; never while a board is close enough to be choosing
-    if (Math.abs(R.bend) > .25 && !held && !R.ents.some(e => (e.t === 'gate' || e.t === 'pow' || e.t === 'end' || e.t === 'fork' || e.t === 'junc' || e.t === 'row') && e.z > 0 && e.z < 26) && !R.way) { const d = -R.bend * dt * (slim ? D.ROADS.alley.push : .2); R.tx = clamp(R.tx + d, -.86, .86); if (drag) drag.t += d; }
+    if (Math.abs(R.bend) > .25 && !held && !R.ents.some(e => (e.t === 'gate' || e.t === 'pow' || e.t === 'end' || e.t === 'fork' || e.t === 'junc' || e.t === 'row') && e.z > 0 && e.z < 26) && !R.way) { const d = -R.bend * dt * (slim ? D.ROADS.alley.push : .3); R.tx = clamp(R.tx + d, -.86, .86); if (drag) drag.t += d; }
+    if (R.nar > .02) { const m = lerp(.86, .46, R.nar); R.tx = clamp(R.tx, -m, m); R.x = clamp(R.x, -m, m); }
     R.next = nt ? { dir: nt.dir, d: Math.max(0, dTurn) } : null;
     // at most two obstacles ahead: the next one shows up once an earlier one is behind
     const solid = { e: 1, hole: 1, crate: 1, wall: 1, horde: 1 }, ahead = () => new Set(R.ents.filter(e => !e.dead && (solid[e.t] ? e.z > -.5 : e.t === 'over' && e.z > -1 && e.z < 22)).map(e => e.gid || e)).size;
@@ -581,7 +609,7 @@
     if (R.t < hudAt) return; hudAt = R.t + .1;
     const o = R.o, left = o.time + R.extra - R.clk, t = $('time');
     t.innerHTML = `<span><small>Bây giờ</small>${clock(o, R.clk)}</span><span><small>Giao trước</small>${clock(o, o.time + R.extra)}</span>`; t.classList.toggle('hot', left < 10);
-    $('turn').textContent = R.boss ? D.BOSSES[R.o.boss].n : R.junc < 70 ? `Ngã ba · ${meters(Math.max(0, R.junc))} m` : R.road && R.road.type === 'alley' ? (R.wind ? `Hẻm cua ${R.wind > 0 ? 'phải' : 'trái'}!` : 'Hẻm nhỏ') : R.next ? (R.next.d < 8 ? 'Đang rẽ ' + (R.next.dir > 0 ? 'phải' : 'trái') : `Rẽ ${R.next.dir > 0 ? 'phải' : 'trái'} · ${meters(R.next.d)} m`) : `Còn ${meters(Math.max(0, o.len - R.dist))} m`;
+    $('turn').textContent = R.boss ? D.BOSSES[R.o.boss].n : R.junc < 70 ? `Ngã ba · ${meters(Math.max(0, R.junc))} m` : R.road && R.road.type === 'alley' && (R.wind || !R.next || R.next.d > 20) ? (R.wind ? `Hẻm cua ${R.wind > 0 ? 'phải' : 'trái'}!` : 'Hẻm nhỏ') : R.next ? (R.next.d < 8 ? 'Đang rẽ ' + (R.next.dir > 0 ? 'phải' : 'trái') : `Rẽ ${R.next.dir > 0 ? 'phải' : 'trái'} · ${meters(R.next.d)} m`) : `Còn ${meters(Math.max(0, o.len - R.dist))} m`;
     $('title').textContent = 'LEVEL ' + o.n;
     $('hpbox').innerHTML = R.shield ? icons(`<b>🛡️ ${R.shield}</b>`) : ''; cv.setAttribute('aria-label', `Đường phố. Còn ${R.pow} tim`);
     $('fuelBar').style.width = R.fuel * 100 + '%'; $('fuel').className = R.fuel < .25 ? 'low' : R.fuel < .55 ? 'mid' : ''; $('fuel').setAttribute('aria-label', `Bình xăng còn ${Math.round(R.fuel * 100)}%`);
@@ -666,8 +694,26 @@
   const sc = z => CAM / (CAM + z);
   let SX = 0, SY = 0; // how far an overpass has carried the rider sideways and up: the city is drawn that much away
   const onDeck = f => () => { const a = SX, b = SY; SX = SY = 0; f(); SX = a; SY = b; }; // draws things that ride along
-  function P(x, y, z) { x -= SX; y -= SY; const s = sc(z), n = Math.max(0, 1 - s), b = R.bend * n * n * cw * .55; /* only the road ahead bends, never what is level with the rider or behind */ return [cw / 2 + b + (x - R.x * .16 * 1) * half * s, hy + (py - hy) * s - y * half * s, s]; }
-  function quad(a, b, c, d, f) { ctx.fillStyle = f; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill(); }
+  // The camera sits behind the rider and turns with the street. P: a point given along the street -> [screen x, screen y, scale, and its place as the camera sees it].
+  // FR: another street to measure along instead, for the side streets of a crossing: { p: [X, Z, heading], thin }
+  let EYE = [0, 0, 0], FR = null, NEAR = -3.6;
+  function aim3() { const a = spot(R.dist); let h = 0; for (let i = 0; i < 6; i++) h += spot(R.dist + i * 1.5 - .5)[2] / 6; EYE = [a[0], a[1], h]; } // looks a little ahead, into the corner
+  const proj = (x, y, z) => { const s = sc(Math.max(z, -6)); return [cw / 2 + x * half * s, hy + (py - hy) * s - y * half * s, s, x, y, z]; };
+  const slimAt = z => FR ? FR.thin ? lerp(1, THIN, clamp(z / 4, 0, 1)) : 1 : thin(R.dist + z);
+  function ground(x, z) { // where that is on the ground
+    if (FR) { const [X, Z, h] = FR.p; return [X + Math.sin(h) * z + Math.cos(h) * x * K, Z + Math.cos(h) * z - Math.sin(h) * x * K]; }
+    const s = R.dist + z, t = inTurn(s), out = t ? -t.dir * x : 0;
+    if (out > .4) { const w = out / thin(s); if (w > .86) { // the outside of a corner is square, the way the rider takes is round
+      const [X, Z, h] = spot(t.s), a = (s - t.s) / RAD, f = lerp(1, 1 / Math.max(Math.cos(a), Math.sin(a)), clamp((w - .86) / .1, 0, 1)), r = (RAD + out * K) * f, side = t.dir * (RAD - r * Math.cos(a)), fwd = r * Math.sin(a);
+      return [X + Math.sin(h) * fwd + Math.cos(h) * side, Z + Math.cos(h) * fwd - Math.sin(h) * side]; } }
+    const [X, Z, h] = spot(s); return [X + Math.cos(h) * x * K, Z - Math.sin(h) * x * K];
+  }
+  function P(x, y, z) { const [X, Z] = ground(x - SX, z), dx = X - EYE[0], dz = Z - EYE[1], c = Math.cos(EYE[2]), n = Math.sin(EYE[2]); return proj((dx * c - dz * n) / K - R.x * .16, y - SY, dx * n + dz * c); }
+  const askew = z => Math.abs(spot(R.dist + z)[2] - EYE[2]); // how far something is turned away from the camera
+  function quad(a, b, c, d, f) {
+    if (a[5] < NEAR || b[5] < NEAR || c[5] < NEAR || d[5] < NEAR) { // cut off what is behind the camera
+      const q = [a, b, c, d], o = []; q.forEach((u, i) => { const v = q[(i + 1) % 4], iu = u[5] >= NEAR, iv = v[5] >= NEAR; if (iu) o.push(u); if (iu !== iv) { const k = (NEAR - u[5]) / (v[5] - u[5]); o.push(proj(lerp(u[3], v[3], k), lerp(u[4], v[4], k), NEAR)); } });
+      if (o.length > 2) { ctx.fillStyle = f; ctx.beginPath(); o.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); } return; } ctx.fillStyle = f; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill(); }
   function strip(x0, x1, z0, z1, f, y = 0) { quad(P(x0, y, z0), P(x1, y, z0), P(x1, y, z1), P(x0, y, z1), f); }
   function sprite(name, x, z, w, o = {}) {
     const im = A.img[name]; if (!im.complete || !im.naturalWidth) return; const p = P(x, o.y || 0, z), W = w * half * p[2], H = W * im.naturalHeight / im.naturalWidth;
@@ -690,36 +736,55 @@
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (R.shake > 0) ctx.translate(Math.sin(R.t * 90) * 5 * R.shake, 0);
     hy = R.state === 'home' ? ch * .31 : Math.max(ch * .31, 250); py = ch * (R.state === 'home' ? .64 : R.o.crew ? .73 : .8); half = Math.min(cw * .43, ch * .27);
+    NEAR = R.state === 'home' ? -5.6 : -3.6; FR = null; aim3();
     const w = R.way, k = w ? rise(w, R.dist) : 0, dark = w && w.k === 'down' ? clamp((R.dist - w.s0) / 3, 0, 1) * clamp((w.s0 + D.WAY.len - R.dist) / 3, 0, 1) : 0, inside = dark > .5, list = [];
     SX = w && w.k === 'up' ? w.side * (EDGE + OUT) * k : 0; SY = w && w.k === 'up' ? HIGH * k : 0;
     if (inside) tunnel(w); else {
     const sky = SKY[R.sky], g = ctx.createLinearGradient(0, 0, 0, hy); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); ctx.fillStyle = g; ctx.fillRect(-9, 0, cw + 18, hy + 2);
-    R.pan = (R.pan || 0) + R.bend * 1.2; ctx.fillStyle = sky[2]; ctx.globalAlpha = .75;
+    R.pan = EYE[2] * CAM * half / K; ctx.fillStyle = sky[2]; ctx.globalAlpha = .75;
     for (let i = -1; i < 12; i++) { const w = cw / 8, x = ((i * w - R.pan) % (cw + w * 2) + cw + w * 2) % (cw + w * 2) - w, h = 24 + (i * 37 % 5 + 2) * 9; ctx.fillRect(x, hy - h, w * .8, h); } ctx.globalAlpha = 1;
     ctx.fillStyle = '#c9bda8'; ctx.fillRect(-9, hy, cw + 18, ch - hy);
-    // ground in slices so the bend curves smoothly
-    const zs = [R.state === 'home' ? -5.6 : -3.6, -1.6, -.5, 0, 1.5, 3.5, 6, 9, 13, 18, 25, 35, 50, 80, 160];
-    const NW = lerp(1, .56, R.nar || 0); // an alley is this much of a road
+    // crossings: chosen ones, and the next one still ahead
+    const cross = [...R.xs, ...[...R.ents, ...R.ev].filter(q => q.t === 'junc' && !q.past).map(q => ({ s: q.s, d: 0, roads: R.o.map.parts[q.i].roads }))].filter(q => q.s - R.dist < 62 && q.s - R.dist > -30), hit = (a, b) => cross.find(q => b > q.s && a < q.s + (q.d ? ARC : 2 * RAD));
+    const after = R.turns.filter(q => q.s > R.dist), far = after[1] ? Math.min(160, after[1].s + ARC - R.dist) : 160; // what lies past the second corner cannot be seen
+    // ground in slices: fine ones where the street turns
+    const cuts = new Set([far, -8, -3.6, 0, 3.5, 9, 18, 35, 70].filter(z => z <= far)), put = (a, b, n) => { for (let i = 0; i <= n; i++) { const z = lerp(a, b, i / n) - R.dist; if (z > -8 && z < far) cuts.add(z); } };
+    for (const q of R.turns) put(q.s, q.s + ARC, 12); for (const q of R.winds) put(q.a, q.b, Math.ceil(q.b - q.a)); for (const [a, b] of R.slim) { put(a, a + 4, 2); put(b - 4, b, 2); } for (const q of cross) put(q.s, q.s + (q.d ? ARC : 2 * RAD), 1);
+    const zs = [...cuts].sort((a, b) => a - b), arms = [];
+    const ribbon = (x0, x1, a, b, c) => { const p = slimAt(a), q = slimAt(b); quad(P(x0 * p, 0, a), P(x1 * p, 0, a), P(x1 * q, 0, b), P(x0 * q, 0, b), c); };
+    const LAYERS = [[-1.72, 1.72, '#d8cdb8'], [-1.12, 1.12, '#efe9dc'], [-1.06, 1.06, sky[3]], [-1, -.975, '#e8ebf0'], [.975, 1, '#e8ebf0']];
+    for (const q of cross) { const p = spot(q.s), [X, Z, h] = p, S = Math.sin(h), C = Math.cos(h), mid = 1.06 * K; // the square itself and the streets that leave it
+      for (const d of [-1, 0, 1]) if (d !== q.d) { const g = { p: d ? [X + S * RAD + C * d * RAD, Z + C * RAD - S * d * RAD, h + d * Math.PI / 2] : [X + S * 2 * RAD, Z + C * 2 * RAD, h], thin: q.roads[d + 1].type === 'alley', d, q }; arms.push(g); FR = g; for (const [x0, x1, c] of LAYERS) for (const [a, b] of [[24, 44], [4, 24.2], [0, 4.2]]) ribbon(x0, x1, a, b, c); }
+      FR = { p }; strip(-1.72, 1.72, 0, 2 * RAD, '#d8cdb8'); strip(-1.06, 1.06, -.4, 2 * RAD + .4, sky[3]); strip(-1.82, 1.82, RAD - mid, RAD + mid, sky[3]); FR = null; } // a little too long, so no hairlines show
     for (let [x0, x1, c] of [[-1.72, 1.72, '#d8cdb8'], [-1.12, 1.12, '#efe9dc'], [-1.06, 1.06, sky[3]], [-1, -.975, '#e8ebf0'], [.975, 1, '#e8ebf0']])
-      for (let i = zs.length - 2; i >= 0; i--) strip(x0 * NW, x1 * NW, zs[i] - .04 * (1 + zs[i] * .1), zs[i + 1], c);
-    const cross = R.ents.filter(e => e.t === 'junc'); for (const e of cross) { strip(-9, 9, Math.max(-3.6, e.z - .6), Math.max(-3.5, e.z + 6.6), '#d8cdb8'); strip(-9, 9, Math.max(-3.6, e.z), Math.max(-3.5, e.z + 6), sky[3]); }
-    if (R.nar < .5 || !R.nar) for (let z = 45 - R.scroll % 4 + 3; z > -5; z -= 4) for (const x of [-.345, .32]) if (z > -4.6) strip(x, x + .025, Math.max(z, -3.6), z + 1.7, '#e8ebf0');
-    const B = 7, off = R.scroll % B, n0 = Math.floor(R.scroll / B);
-    for (let i = 7; i >= -1; i--) { const z = i * B - off; if (!cross.some(e => z + B > e.z - .5 && z < e.z + 6.5)) for (const s of [-1, 1]) list.push({ z: z + 3.5, f: () => house(n0 + i, s, z, B, NW) }); }
+      for (let i = zs.length - 2; i >= 0; i--) if (!hit(R.dist + zs[i] + .01, R.dist + zs[i + 1] - .01)) ribbon(x0, x1, zs[i] - (c === sky[3] && hit(R.dist + zs[i] - .3, R.dist + zs[i] - .1) ? .8 : .25), zs[i + 1] + (c === sky[3] && hit(R.dist + zs[i + 1] + .1, R.dist + zs[i + 1] + .3) ? .5 : 0), c); // overlapping, so no hairlines show between them
+    for (let z = Math.min(45, far - 6) - R.scroll % 4 + 3; z > -8; z -= 4) if (thin(R.dist + z) > .95 && !hit(R.dist + z, R.dist + z + 1.7)) for (const x of [-.345, .32]) strip(x, x + .025, z, z + 1.7, '#e8ebf0');
+    // houses: rows along the straights, four around the outside of a corner
+    const slip2 = R.scroll - R.dist, add = (z, f) => list.push({ z, f });
+    R.rows2.forEach((q, i) => {
+      const nxt = R.rows2[i + 1], stop = nxt ? Math.max(...R.turns.filter(t => t.s < nxt.s - 1).map(t => t.s), ...R.xs.filter(t => !t.d && t.s < nxt.s - 1).map(t => t.s)) : 1e9, open = cross.find(t => !t.d && t.s > q.s && t.s < stop), end = Math.min(stop, R.dist + Math.min(far, 58));
+      const base = q.s < 0 ? 0 : q.s, lo = Math.max(q.s, R.dist - 12);
+      for (let n = Math.floor((lo + slip2 - base) / q.B); ; n++) { let a = base + n * q.B - slip2, b = a + q.B; if (a >= end) break; a = Math.max(a, q.s); b = Math.min(b, stop); if (open) { if (a >= open.s && b <= open.s + 2 * RAD) continue; if (a < open.s) b = Math.min(b, open.s); else if (a < open.s + 2 * RAD) a = open.s + 2 * RAD; } const first = a === q.s || open && a === open.s + 2 * RAD; if (b - a > .4) for (const s of [-1, 1]) { const f = part => () => house(n * 7 + Math.round(q.id), s, a - R.dist, b - a, part), z = (a + b) / 2 - R.dist; if (first) add(z + 9, f(1)); add(z, f(first ? 2 : 0)); } }
+    });
+    for (const t of R.turns) if (!t.open && t.s - R.dist < far && t.s + ARC > R.dist - 8) {
+      for (let i = 0; i < 4; i++) add(t.s + ARC * (i + .5) / 4 - R.dist, () => house(Math.round(t.s) + i * 5, -t.dir, t.s + ARC * i / 4 - R.dist, ARC / 4));
+      if (thin(t.s + ARC / 2) < .9) add(t.s + ARC / 2 - R.dist, () => house(Math.round(t.s) + 2, t.dir, t.s - R.dist, ARC));
+    }
+    for (const g of arms) for (const s of [-1, 1]) for (let n = 0, B = g.thin ? 5 : 7; n * B < 36; n++) { const f = part => () => { FR = g; house(n * 7 + Math.round(g.q.s * 3 + g.d * 11), s, n * B, B, part); FR = null; }, z = g.q.s - R.dist + 2 * RAD + n * B + (g.d ? 2 : 3); if (!n) add(z + 9, f(1)); add(z, f(n ? 0 : 2)); }
     // zebra crossings and potholes lie flat on the road: painted first, so they never cover the rider
     for (const e of R.ents) if (e.t === 'light' && e.z > -3.6) { ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); for (let x = -.94; x < .9; x += .27) strip(x, x + .15, e.z + .5, e.z + 1.7, '#eef0f4'); strip(-1, 1, e.z, e.z + .16, '#eef0f4'); ctx.globalAlpha = 1; }
     for (const e of R.ents) if (e.t === 'job' && howOf(e) === 'gap' && e.z > -6) gap(e);
     }
     const hop = R.ents.find(e => e.done && e.k === 'bridge' && e.z < .3 && e.z > -2.8), jump = hop && !reduce ? Math.sin((.3 - hop.z) / 3.1 * Math.PI) * .22 : 0;
-    for (const e of R.ents) if ((e.z > -3.6 || e.t === 'fork') && !!e.way === inside) list.push({ z: e.t === 'hole' ? 99 : e.t === 'fork' ? w ? -3.5 : Math.max(e.z, .05) : e.z, f: () => { ctx.save(); ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); ent(e); ctx.restore(); } });
-    list.push({ z: w || R.nar > .3 ? -3.55 : 0, f: onDeck(() => { if (R.inv > 0 && R.state === 'ride' && Math.floor(R.t * 14) % 2) return; const q = sprite('hero' + R.wear, R.x, 0, .35, { rot: R.dx + (R.nar || 0) * R.bend * .13 + (reduce ? 0 : Math.sin(R.t * 22) * .008), y: reduce ? 0 : Math.abs(Math.sin(R.t * 17)) * .012 + jump }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } }) });
+    for (const e of R.ents) if ((e.z > -3.6 || e.t === 'fork') && !!e.way === inside) list.push({ z: e.t === 'hole' ? 99 : e.t === 'fork' ? w ? -3.5 : Math.max(e.z, .05) : e.z, f: () => { const away = askew(e.z), n = tops.length; if (away > 1 && FLAT[e.t]) return; ctx.save(); ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); ent(e); ctx.restore(); if (away > .8) tops.length = n; } }); // round the corner: no signs yet
+    list.push({ z: w || R.nar > .3 || Math.abs(R.bend) > .1 ? -3.55 : 0, f: onDeck(() => { if (R.inv > 0 && R.state === 'ride' && Math.floor(R.t * 14) % 2) return; const q = sprite('hero' + R.wear, R.x, 0, .35, { rot: R.dx + R.bend * .13 + (reduce ? 0 : Math.sin(R.t * 22) * .008), y: reduce ? 0 : Math.abs(Math.sin(R.t * 17)) * .012 + jump }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } }) });
     for (const e of R.ents) if (e.done) { if (e.id && e.z > -3) list.push({ z: e.z, f: () => sprite('c_' + e.id, .8, e.z - .3, .4, { rot: Math.sin(R.t * 7) * .05 }) }); } // standing by the way they made
     else if (e.id && !e.dead && !e.done) { const k = ran(e), z = runZ(e); list.push({ z, f: () => sprite('c_' + e.id, lerp(e.from + .25, howOf(e) === 'chase' ? e.x - .38 : e.x, k), z, .4, { y: k < 1 && !reduce ? Math.abs(Math.sin(R.t * 14)) * .05 : 0, rot: k < 1 ? Math.sin(R.t * 14) * .08 : e.at ? Math.sin(R.t * 9) * .05 : 0 }) }); } // the person who was sent
     for (const f of R.fx) if (f.img) list.push({ z: f.z, f: () => sprite(f.img, f.x, f.z, f.dw || .36, { rot: f.soft ? 0 : f.fly * f.a * 7, piv: .5, y: Math.sin(Math.min(1, f.a) * Math.PI) * (f.soft ? .18 : .7), alpha: 1 - Math.max(0, f.a - .7) * 2.4, shadow: 0 }) });
     tops = []; list.sort((a, b) => b.z - a.z).forEach(q => { if (q.z > -3.6) q.f(); }); tops.forEach(f => f());
     if (dark > 0) { const a = 1 - Math.abs(2 * dark - 1); if (a > 0) { ctx.fillStyle = `rgba(16,18,28,${a})`; ctx.fillRect(-9, 0, cw + 18, ch); } }
     // destination pin on the horizon
-    if (!R.end && R.state !== 'home' && !inside) { const p = P(0, 0, 60), y = hy - 14 + (reduce ? 0 : Math.sin(R.t * 3) * 3); ctx.fillStyle = '#12924f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p[0], y - 22, 12, Math.PI * .85, Math.PI * .15); ctx.lineTo(p[0], y); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p[0], y - 23, 4.5, 0, TAU); ctx.fill(); p[0] = clamp(p[0], 70, cw - 70); label(meters(Math.max(0, R.o.len - R.dist)) + ' m', p[0], y - 41, 15); label(mystery(R.o) ? 'Khách giấu tên' : custOf(R.o).n, p[0], y - 59, 14, '#d6ffe2'); }
+    if (!R.end && R.state !== 'home' && !inside) { const p = P(0, 0, 60); p[0] = clamp(p[5] < 0 ? (p[3] < 0 ? 0 : cw) : p[0], 24, cw - 24); const y = hy - 14 + (reduce ? 0 : Math.sin(R.t * 3) * 3); ctx.fillStyle = '#12924f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p[0], y - 22, 12, Math.PI * .85, Math.PI * .15); ctx.lineTo(p[0], y); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p[0], y - 23, 4.5, 0, TAU); ctx.fill(); p[0] = clamp(p[0], 70, cw - 70); label(meters(Math.max(0, R.o.len - R.dist)) + ' m', p[0], y - 41, 15); label(mystery(R.o) ? 'Khách giấu tên' : custOf(R.o).n, p[0], y - 59, 14, '#d6ffe2'); }
     SX = SY = 0; // everything below belongs to the rider
     for (const f of R.fx) if (f.t) { const p = P(f.x, f.y + f.a * .5, Math.max(-.5, f.z)); ctx.globalAlpha = clamp(2.2 - f.a * 2, 0, 1); label(f.t, clamp(p[0], 60, cw - 60), p[1], clamp(30 * p[2], 14, 24), f.c); ctx.globalAlpha = 1; }
     if (R.buff.broken) for (let i = 0; i < 4; i++) { const k = reduce ? i / 4 : (R.t * .9 + i / 4) % 1, p = P(R.x + Math.sin(i * 5) * .07, .12 + k * .5, -.3); ctx.fillStyle = `rgba(60,64,76,${.6 * (1 - k)})`; ctx.beginPath(); ctx.arc(p[0], p[1], 7 + k * 15, 0, TAU); ctx.fill(); }
@@ -799,19 +864,21 @@
     label(n, x - all / 2 + rad * 2 + gap + w / 2, y, size);
     icon('❤️', x - all / 2 + rad, y - size * .34, rad);
   }
-  function house(k, s, z, B, NW = 1) {
-    const id = Math.abs(k * 7 + (s > 0 ? 3 : 0)), a = Math.max(z, -3.6), b = z + B - .25; if (b < -3.4) return;
-    const h = 1.5 + id % 4 * .38, x = s * 1.72 * NW, col = HOUSE[id % HOUSE.length], u = f => lerp(z, z + B - .25, f), vis = f => Math.max(u(f), -3.6);
-    if (z > -3.4) quad(P(x, 0, z), P(x + s * 2, 0, z), P(x + s * 2, h, z), P(x, h, z), '#8d8478'); // end wall
-    if (z > -3.4 && SX * s > 0) for (let y = .3; y + .3 < h; y += .46) for (const d of [.2, .62, 1.04]) quad(P(x + s * d, y, z), P(x + s * (d + .26), y, z), P(x + s * (d + .26), y + .28, z), P(x + s * d, y + .28, z), '#7fa9c4'); // seen up close from the overpass
-    quad(P(x, 0, a), P(x, 0, b), P(x, h, b), P(x, h, a), col);
-    const win = (f0, f1, y0, y1, c) => { if (u(f1) > -3.5) quad(P(x, y0, vis(f0)), P(x, y0, u(f1)), P(x, y1, u(f1)), P(x, y1, vis(f0)), c); };
+  function house(k, s, z, B, part = 0) { // from z to z + B along the street, on side s. part 1: only the side wall (behind the shops round the corner), 2: all but that
+    const id = Math.abs(k + (s > 0 ? 3 : 0)), h = 1.5 + id % 4 * .38, xa = s * 1.72 * slimAt(z + .01), xb = s * 1.72 * slimAt(z + B - .01), x = xa, col = HOUSE[id % HOUSE.length];
+    const A0 = P(xa, 0, z + .01), B0 = P(xb, 0, z + B - .01); if (A0[5] < NEAR && B0[5] < NEAR) return; const up = (p, y) => proj(p[3], y - SY, p[5]), on = (f, y) => proj(lerp(A0[3], B0[3], f), y - SY, lerp(A0[5], B0[5], f)); // a flat front, also in a bend
+    if (s * ((B0[3] - A0[3]) * (-CAM - A0[5]) + (B0[5] - A0[5]) * A0[3]) <= 0) return quad(A0, B0, up(B0, h), up(A0, h), '#8d8478'); // seen from the back
+    if (part !== 2 && (z > -3.4 || part)) quad(P(x, 0, z), P(x + s * 2, 0, z), P(x + s * 2, h, z), P(x, h, z), '#8d8478'); // end wall
+    if (part === 1 || z > -3.4 && SX * s > 0) for (let y = .3; y + .3 < h; y += .46) for (const d of [.2, .62, 1.04]) quad(P(x + s * d, y, z), P(x + s * (d + .26), y, z), P(x + s * (d + .26), y + .28, z), P(x + s * d, y + .28, z), '#7fa9c4'); // seen up close from the overpass
+    if (part === 1) return; quad(A0, B0, up(B0, h), up(A0, h), col); if (B < 1.5) return;
+    const win = (f0, f1, y0, y1, c) => quad(on(f0, y0), on(f1, y0), on(f1, y1), on(f0, y1), c);
     win(.1, .9, 0, .52, R.sky === 'night' ? '#ffdf94' : '#5c6675');
     for (let y = .86; y + .3 < h; y += .46) { const c = R.sky === 'night' && (id + y * 10 | 0) % 2 ? '#ffdf94' : '#7fa9c4'; win(.14, .4, y, y + .28, c); win(.58, .84, y, y + .28, c); }
-    const aw = AWN[id % 4]; quad(P(x, .68, a), P(x, .68, b), P(x - s * .26 * NW * NW, .54, b), P(x - s * .26 * NW * NW, .54, a), aw);
+    const aw = AWN[id % 4]; o = s * .26 * slimAt(z + B / 2) ** 2; quad(up(A0, .68), up(B0, .68), P(xb - o, .54, z + B - .01), P(xa - o, .54, z + .01), aw);
   }
   const even = z => Math.min(1, 1 / sc(z)); // behind the rider nothing grows any further, so overtakers stay the shipper's size
   const seen = (w, z) => w * (1 + .45 * (1 - sc(Math.max(0, z)))); // draw far things a little bigger than true perspective so they read early
+  const FLAT = { gate: 1, pow: 1, pad: 1, junc: 1, wall: 1, light: 1 }; // boards that only make sense from the front
   let tops = [];
   function ent(e) {
     if (e.t === 'e') { const k = D.KINDS[e.k], q = sprite(e.k, e.x, e.z, seen(k.dw, e.z), { flash: e.f > 0, flip: k.walk && Math.cos(R.t * 1.3 + e.ph) < 0 && e.k === 'chicken', rot: k.walk || e.k === 'bot' ? Math.sin(R.t * 8 + e.ph) * .06 : 0 }); if (q && e.k !== 'bot') power(e.req, q[0], q[1] - 2, clamp(q[2] * .38, 18, 34)); }
