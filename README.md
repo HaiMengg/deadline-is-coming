@@ -21,3 +21,5 @@ Game màn hình dọc: bạn sinh viên IT ra trường thất nghiệp vì AI, 
 Chơi tại: https://mdcxi.github.io/deadline-is-coming/
 
 Web thuần, không cần build: `index.html`, `art.js` (hình vẽ SVG), `data.js` (nội dung, thông số), `game.js` (luật chơi, vẽ đường, giao diện).
+
+Trước khi commit nhớ chạy `./stamp.sh`: gắn mã phiên bản cho các file `.js` để trình duyệt không dùng lẫn file cũ và mới.
