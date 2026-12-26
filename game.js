@@ -39,7 +39,7 @@
   const show = id => document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id || (id === 'home' && s.id === 'ride'))); // home sits on top of the live street
   // Outlined icons used across the game. Text may contain these emoji; they are swapped for the drawings on the page and on the canvas.
   const ICONS = { '❤️': { d: 'M0 13C-22 -2 -13 -17 0 -7C13 -17 22 -2 0 13Z', c: '#ff4d4d', n: 'tim' }, '🛡️': { d: 'M0 -14C4 -10 9 -9 13 -9C13 3 9 10 0 14C-9 10 -13 3 -13 -9C-9 -9 -4 -10 0 -14Z', c: '#4aa8ff', n: 'khiên' } }, ICON = /(❤️|🛡️)/;
-  const icons = html => html.replace(/❤️|🛡️/g, k => `<svg class="ico" viewBox="-18 -18 36 36" role="img" aria-label="${ICONS[k].n}"><path d="${ICONS[k].d}" fill="${ICONS[k].c}" stroke="#20242e" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>`);
+  const icons = html => html.replace(/❤️|🛡️/g, k => k === '❤️' ? '<em class="ico hrt" role="img" aria-label="tim"></em>' : `<svg class="ico" viewBox="-18 -18 36 36" role="img" aria-label="${ICONS[k].n}"><path d="${ICONS[k].d}" fill="${ICONS[k].c}" stroke="#20242e" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>`);
   function sheet(html) { $('box').innerHTML = icons(html); $('sheet').classList.add('on'); $('box').scrollTop = 0; }
   const hideSheet = () => $('sheet').classList.remove('on');
 
@@ -293,7 +293,7 @@
   const thin = s => { let w = 1; for (const [a, b] of R.slim) w = Math.min(w, lerp(1, THIN, clamp(Math.min(s - a, b - s) / 4, 0, 1))); return w; }; // an alley is this much of a road
   function spot(s) { const l = R.line, n = l.H.length - 1, u = s / l.dt; if (u <= 0) return [0, s, 0]; if (u >= n) { const h = l.H[n], d = s - n * l.dt; return [l.X[n] + Math.sin(h) * d, l.Z[n] + Math.cos(h) * d, h]; } const i = Math.floor(u), f = u - i; return [lerp(l.X[i], l.X[i + 1], f), lerp(l.Z[i], l.Z[i + 1], f), lerp(l.H[i], l.H[i + 1], f)]; }
   function newRide(o, p) {
-    R = { o: { ...o }, ...p, clk: 0, nar: 0, scrape: 0, flow: 0, road: null, maze: null, dist: 0, scroll: 0, t: 0, x: 0, tx: 0, shield: save.up.hat, buff: {}, pow: HP(o) + save.up.box, used: {}, span: {}, did: [], right: 0, stuck: 0, path: [], fuel: o.low ? o.len * o.low / TANK : 1, sky: o.weather, flash: 0, wear: '', cough: 0, extra: 0, dx: 0, ents: [], fx: [], bubbles: [], coins: 0, slow: 0, inv: 0, shake: 0, boss: null, end: null, state: 'ride', bend: 0, overAt: 0, hits: 0, turns: [], winds: [], slim: [], xs: [], px: [], glow: null };
+    R = { o: { ...o }, ...p, clk: 0, nar: 0, scrape: 0, flow: 0, road: null, maze: null, dist: 0, scroll: 0, t: 0, x: 0, tx: 0, shield: save.up.hat, buff: {}, pow: HP(o) + save.up.box, used: {}, span: {}, did: [], right: 0, stuck: 0, path: [], fuel: o.low ? o.len * o.low / TANK : 1, sky: o.weather, flash: 0, wear: '', cough: 0, extra: 0, dx: 0, ents: [], fx: [], bubbles: [], coins: 0, slow: 0, inv: 0, shake: 0, boss: null, end: null, state: 'ride', bend: 0, overAt: 0, hits: 0, turns: [], winds: [], slim: [], xs: [], px: [], glow: null, puffs: [], puffIn: 0, sway: 0 };
     if (!o.map && p.ev.length) R.turns = corners(R.o, p.ev); shape();
   }
   function idle() { newRide(makeLevel(sel), { ev: [], pz: null }); R.state = 'home'; } // the bike cruising behind the home screen
@@ -323,13 +323,13 @@
     R.px = R.px.filter(p => p.a < p.life && p.z > -3); if (R.glow && (R.glow.a -= dt * .9) <= 0) R.glow = null;
     if (R.state !== 'ride' || reduce || R.way && R.way.k === 'down') return;
     if (R.scrape > 0) puff(R.x + Math.sign(R.x) * .1, .12, .1, 1, { s: 'line', me: 1, v: .5, up: .9, life: .3, r: .05, dx: -Math.sign(R.x) * .7 }); // sparks along the wall
-    if ((R.dust = (R.dust || 0) - dt) <= 0 && go > 1) { const fast = quick(); const turning = Math.abs(R.bend) > .5; R.dust = fast ? .035 : turning ? .08 : .2; puff(R.x - R.bend * .03, .05, -.2, 1, { s: fast ? 'flame' : 'dust', c: fast ? ['#ff8f2e', '#ffb02e', '#e8352c'] : ['#e9e2d2'], v: .18, up: fast ? -.25 : .28, g: fast ? .6 : .2, life: fast ? .26 : .3, r: fast ? .055 : turning ? .05 : .026 });
+    if ((R.dust = (R.dust || 0) - dt) <= 0 && go > 1) { const fast = quick(), turning = Math.abs(R.bend) > .5; R.dust = fast ? .035 : .08; if (fast || turning) puff(R.x - R.bend * .03, .05, -.2, 1, { s: fast ? 'flame' : 'dust', c: fast ? ['#ff8f2e', '#ffb02e', '#e8352c'] : ['#e9e2d2'], v: .18, up: fast ? -.25 : .28, g: fast ? .6 : .2, life: fast ? .26 : .3, r: fast ? .055 : .05 });
       if (turning) R.px.push({ s: 'skid', x: R.x, y: .01, z: -.2, vx: 0, vy: 0, g: 0, a: 0, life: .8, r: 1, rot: 0, spin: 0 }); } // tyre marks in a corner
     if (R.o.time + R.extra - R.clk < D.HURRY && (R.sweat = (R.sweat || 0) - dt) <= 0) { R.sweat = .32; for (const s of [-1, 1]) puff(R.x + s * .15, .5, 0, 1, { s: 'drop', me: 1, c: ['#a8dcff'], v: .15, dx: s * .5, up: .8, g: 2.6, life: .5, r: .035 }); } // sweating over the deadline
   }
   const quick = () => R.sp > V * 1.2 && !R.stuck;
   // What flies off each thing on the road: [shape, colours]; and what each helper works with
-  const BITS = { bot: ['nut', ['#aeb8c6', '#4aa8ff']], chicken: ['feather', ['#fff', '#ffcf33']], dog: ['bone', ['#fff', '#f4ead2']], stools: ['chip', ['#e8352c', '#4a7fd0']], uncle: ['drop', ['#ffcf33', '#fff1b8']], aunties: ['note', ['#ff5a8a', '#b57bee']], ninja: ['leaf', ['#ff8fb5', '#54cf7a']], balloon: ['chip', PARTY], cart: ['crumb', ['#e0a04a', '#f3c97a']], tin: ['chip', ['#aeb8c6', '#dfe6ee']], barrier: ['chip', ['#ff8f2e', '#fff']], buffalo: ['leaf', ['#54cf7a', '#9bd45a']], duck: ['feather', ['#fff', '#ffcf33']], goose: ['feather', ['#fff', '#e4ebf3']], candy: ['note', ['#ff5a8a', '#ffcf33']], signGap: ['chip', ['#c98a4b', '#e0b070']], signFlood: ['drop', ['#4aa8ff', '#a8dcff']] };
+  const BITS = { bot: ['nut', ['#aeb8c6', '#4aa8ff']], chicken: ['feather', ['#fff', '#ffcf33']], cat: ['bone', ['#fff', '#a8dcff']], dog: ['bone', ['#fff', '#f4ead2']], stools: ['chip', ['#e8352c', '#4a7fd0']], uncle: ['drop', ['#ffcf33', '#fff1b8']], aunties: ['note', ['#ff5a8a', '#b57bee']], ninja: ['leaf', ['#ff8fb5', '#54cf7a']], balloon: ['chip', PARTY], cart: ['crumb', ['#e0a04a', '#f3c97a']], tin: ['chip', ['#aeb8c6', '#dfe6ee']], barrier: ['chip', ['#ff8f2e', '#fff']], buffalo: ['leaf', ['#54cf7a', '#9bd45a']], duck: ['feather', ['#fff', '#ffcf33']], goose: ['feather', ['#fff', '#e4ebf3']], candy: ['note', ['#ff5a8a', '#ffcf33']], signGap: ['chip', ['#c98a4b', '#e0b070']], signFlood: ['drop', ['#4aa8ff', '#a8dcff']] };
   const CREWFX = { curl: ['note', ['#ff5a8a', '#ffcf33']], tank: ['nut', ['#aeb8c6', '#ffcf33']], non: ['leaf', ['#54cf7a', '#9bd45a']], gym: ['drop', ['#a8dcff', '#fff']] };
   const bits = (b, x, y, z, n, o) => { if (b) puff(x, y, z, n, { s: b[0], c: b[1], r: .075, v: .9, up: 1.5, g: 2.6, life: .95, ...o }); };
   const bam = (x, y, z, r, c, me) => { if (!reduce) R.px.push({ s: 'bam', me, x, y, z, vx: 0, vy: 0, g: 0, a: 0, life: .34, r, c, rot: Math.random() * .6 - .3, spin: 0 }); };
@@ -592,6 +592,13 @@
   // Vehicles from behind mostly pick the rider's line, but never one already taken by another vehicle.
   function aimX(v) { const busy = R.ents.filter(e => e.t === 'over' && e.z < 6).map(e => e.x); let x = v.aim ? clamp(R.x, -.74, .74) : v.x; if (busy.some(b => Math.abs(b - x) < .55)) x = busy[0] > 0 ? -.6 : .6; return x; }
 
+  // exhaust: small puffs left behind on the road; two or three at a time, fewer at a red light, none when out of petrol
+  function exhaust(dt, sp) {
+    for (const p of R.puffs) { p.a += dt / .75; p.z -= (.5 + sp * .3) * dt; p.x += p.v * dt; } R.puffs = R.puffs.filter(p => p.a < 1);
+    if (reduce || !R.fuel || quick() || (R.puffIn -= dt) > 0) return; // at full speed there are flames instead
+    R.puffIn = sp < 1 ? .45 : .3; R.puffs.push({ x: R.x, z: -.12, a: 0, v: (Math.random() - .5) * .26, r: .8 + Math.random() * .4 });
+  }
+
   function update(dt) {
     R.t += dt; R.scrape -= dt; R.flow -= dt; R.inv -= dt; R.slow -= dt; R.shake -= dt;
     const o = R.o, held = !!R.boss; let calm = R.asked && mystery(o) ? .5 : 1, sp = V * (R.asked && mystery(o) ? .5 : 1) * (R.way ? D.WAY.fast : 1) * (R.nar > .5 ? D.ROADS.alley.fast : 1) * (R.scrape > 0 ? D.ROADS.alley.scrape[0] : R.flow > 0 ? D.ROADS.alley.clean[0] : 1) * (R.slow > 0 ? .4 : 1) * (R.buff.half ? .5 : R.buff.boost ? 1.9 : R.buff.speed ? 1.35 : 1) * (R.buff.jam || R.buff.broken ? .7 : 1) * (R.fuel > 0 ? 1 : .55) * (R.buff.sick || R.buff.sun || R.buff.cold ? .62 : 1);
@@ -615,7 +622,8 @@
     if (R.way) onWay(); else { const f = R.ents.find(e => e.t === 'fork' && e.k === 'up' && e.z < .1 && R.dist < e.s0 + 9); if (f) R.tx = f.side * Math.min(R.tx * f.side, .5); } // not under the slope
     const px = R.x; R.x += (R.tx - R.x) * Math.min(1, dt * 16);
     const vx = (R.x - px) / dt;
-    R.dx += (clamp(vx * .09, -.22, .22) - R.dx) * Math.min(1, dt * 10);
+    R.dx += (clamp(vx * .09, -.2, .2) - R.dx) * Math.min(1, dt * 8);
+    exhaust(dt, sp); R.sway += dt * (1.2 + 3 * Math.min(1.3, sp / V)); // slow sway on the suspension, calmer when stopped
     // road bends as a turn comes up
     const fork3 = o.map ? Math.min(...[...R.ents, ...R.ev].filter(q => q.t === 'junc' && !q.past).map(q => q.s), 1e9) : 1e9; R.junc = fork3 - R.dist; // nothing beyond an open choice is known yet
     const nt = R.turns.find(q => q.s + arc(q) > R.dist), now = inTurn(R.dist), tight = now && now.r < RAD ? now : null;
@@ -810,7 +818,8 @@
 
   // ---------- ride: drawing ----------
   const SKY = { day: ['#5db4ee', '#d5f0ff', '#8fb9d9', '#6c727f'], dusk: ['#f07f5a', '#ffd9a0', '#b9718f', '#6a6678'], rain: ['#7d93a8', '#c3ced8', '#8898a8', '#575f6d'], heat: ['#ff9d2e', '#ffeeb0', '#e3a35c', '#857a74'], cold: ['#9fb4c6', '#e9f0f4', '#a3b4c4', '#69737f'], night: ['#1b2350', '#55508f', '#333a6e', '#444a5e'] };
-  const HOUSE = ['#f2d3a0', '#e9a48c', '#a9cfc3', '#f3e3b8', '#b9c6e6', '#e8b7c4'], AWN = ['#e8453a', '#2f8fd8', '#2fa866', '#f2a01c'];
+  // old Saigon shophouses: faded walls [face, trim, end wall], louvred shutters, tin awnings
+  const HOUSE = [['#f3cb72', '#fdeab8', '#b8975a'], ['#eebb62', '#fbe2a6', '#b08a4c'], ['#f5dca0', '#fff3d2', '#b9a274'], ['#e8b38a', '#fbdcc0', '#ab8163'], ['#c9d8b6', '#eaf2dc', '#94a184'], ['#f1c981', '#fdebc4', '#b5935c']], SHUT = [['#3f8f78', '#2f7462'], ['#4a86a0', '#386b82'], ['#3f8f78', '#2f7462'], ['#96603c', '#784a2c']], AWN = [['#cf5f45', '#b34c36'], ['#4f978a', '#3e7d72'], ['#c4523c', '#a8422f'], ['#dd9445', '#c07a30']];
   let hy, py, half;
   const sc = z => CAM / (CAM + z);
   let SX = 0, SY = 0; // how far an overpass has carried the rider sideways and up: the city is drawn that much away
@@ -839,12 +848,12 @@
   function sprite(name, x, z, w, o = {}) {
     const im = A.img[name]; if (!im.complete || !im.naturalWidth) return; const p = P(x, o.y || 0, z), W = w * half * p[2], H = W * im.naturalHeight / im.naturalWidth;
     if (o.shadow !== 0) { ctx.fillStyle = 'rgba(20,24,34,.22)'; ctx.beginPath(); ctx.ellipse(p[0], p[1], W * .46, W * .1, 0, 0, TAU); ctx.fill(); }
-    ctx.save(); ctx.translate(p[0], p[1]); if (o.rot) { ctx.translate(0, -H * (o.piv || 0)); ctx.rotate(o.rot); ctx.translate(0, H * (o.piv || 0)); } if (o.alpha != null) ctx.globalAlpha = o.alpha; if (o.flip) ctx.scale(-1, 1);
+    ctx.save(); ctx.translate(p[0], p[1]); if (o.rot) { ctx.translate(0, -H * (o.piv || 0)); ctx.rotate(o.rot); ctx.translate(0, H * (o.piv || 0)); } if (o.alpha != null) ctx.globalAlpha = o.alpha; if (o.flip) ctx.scale(-1, 1); if (o.sq) ctx.scale(1 - o.sq * .5, 1 + o.sq);
     if (o.flash) ctx.filter = 'brightness(1.6)';
-    ctx.drawImage(im, -W / 2, -H, W, H); ctx.restore(); return [p[0], p[1] - H, W, H];
+    ctx.drawImage(im, -W / 2, -H, W, H); if (o.over) o.over(W, H); ctx.restore(); return [p[0], p[1] - H, W, H];
   }
   const HW = 1.02; for (const k in ICONS) ICONS[k].p = new Path2D(ICONS[k].d); // HW: width of an icon inside text, in font sizes
-  function icon(k, x, y, rad) { ctx.save(); ctx.translate(x, y); ctx.scale(rad / 13, rad / 13); ctx.lineJoin = 'round'; ctx.strokeStyle = '#20242e'; ctx.lineWidth = 6; ctx.stroke(ICONS[k].p); ctx.fillStyle = ICONS[k].c; ctx.fill(ICONS[k].p); ctx.restore(); }
+  function icon(k, x, y, rad) { const pic = k === '❤️' && A.img.heart; if (pic && pic.naturalWidth) { const w = rad * 2.45, h = w * pic.naturalHeight / pic.naturalWidth; ctx.drawImage(pic, x - w / 2, y - h / 2, w, h); return; } ctx.save(); ctx.translate(x, y); ctx.scale(rad / 13, rad / 13); ctx.lineJoin = 'round'; ctx.strokeStyle = '#20242e'; ctx.lineWidth = 6; ctx.stroke(ICONS[k].p); ctx.fillStyle = ICONS[k].c; ctx.fill(ICONS[k].p); ctx.restore(); }
   const wide = (t, size) => String(t).split(ICON).reduce((w, p) => w + (ICONS[p] ? size * HW : ctx.measureText(p).width), 0); // uses the current font
   function rich(t, x, y, size, paint) { // centred text with the icons drawn in place
     let l = x - wide(t, size) / 2; ctx.textAlign = 'left'; for (const p of String(t).split(ICON)) { if (ICONS[p]) { icon(p, l + size * HW / 2, y - size * .34, size * .4); l += size * HW; } else if (p) { paint(p, l); l += ctx.measureText(p).width; } } ctx.textAlign = 'center';
@@ -853,6 +862,24 @@
     ctx.font = `800 ${size}px "Baloo 2",sans-serif`; rich(t, x, y, size, (p, l) => { ctx.lineJoin = 'round'; ctx.lineWidth = size * .28; ctx.strokeStyle = stroke; ctx.strokeText(p, l, y); ctx.fillStyle = fill; ctx.fillText(p, l, y); });
   }
   function hpBar(x, y, w, f) { ctx.fillStyle = '#20242e'; ctx.fillRect(x - w / 2 - 2, y - 9, w + 4, 8); ctx.fillStyle = '#ff5a4a'; ctx.fillRect(x - w / 2, y - 7, w * clamp(f, 0, 1), 4); }
+
+  // Vietnamese flags on slanted poles fixed to the house fronts; the cloth hangs over the pavement, never over the road
+  const FLAGSTAR = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? .115 : .3; return [Math.cos(a) * q, Math.sin(a) * q]; });
+  function flag(s, z, k) {
+    const wall = P(s * 1.72, .68, z), tip = P(s * 1.21, 1.07, z), u = half * wall[2], w = Math.max(1, u * .024), dx = wall[0] - tip[0], dy = wall[1] - tip[1], t = reduce ? k : R.t * 2.6 + k * 2;
+    if (Math.min(wall[0], tip[0]) > cw + u * .2 || Math.max(wall[0], tip[0]) < -u * .2) return;
+    const at = (a, b) => [tip[0] + dx * (.05 + a * .56) + s * u * b * (-.07 + Math.sin(b * 3.2 + a * 1.5 - t) * .035), tip[1] + dy * (.05 + a * .56) + u * b * (.52 + Math.sin(a * 5 - t) * .015)]; // a: along the pole, b: down the cloth
+    const shape = (pts, c) => { ctx.fillStyle = c; ctx.beginPath(); pts.forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](...q)); ctx.closePath(); ctx.fill(); }, n = 6, side = a => Array.from({ length: n + 1 }, (_, i) => at(a, i / n)), hem = Array.from({ length: n + 1 }, (_, i) => at(i / n, 1));
+    shape([...side(0), ...hem, ...side(1).reverse()], '#e3312a');
+    shape([...side(.68), ...side(.86).reverse()], 'rgba(120,10,20,.16)'); // a soft fold down the cloth
+    shape(FLAGSTAR.map(([x, y]) => at(.5 + y, .5 + x / 1.5)), '#ffd92e'); // the star points along the pole, as on a real flag
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#5b6270'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(wall[0], wall[1]); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
+    ctx.fillStyle = '#ffd92e'; ctx.beginPath(); ctx.arc(tip[0], tip[1], w * .95, 0, TAU); ctx.fill();
+  }
+  function cloud(x, y, r, turn) { // a round puff with a bumpy edge: one outline, filled once so the lumps never show through
+    ctx.beginPath(); ctx.arc(x, y, r * .85, 0, TAU);
+    for (let i = 0; i < 6; i++) { const a = turn + i * TAU / 6, cx = x + Math.cos(a) * r * .72, cy = y + Math.sin(a) * r * .72, c = r * (i % 2 ? .5 : .43); ctx.moveTo(cx + c, cy); ctx.arc(cx, cy, c, 0, TAU); } ctx.fill();
+  }
 
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (R.shake > 0) ctx.translate(Math.sin(R.t * 90) * 5 * R.shake, 0);
@@ -880,14 +907,15 @@
       for (const d of [-1, 0, 1]) if (d !== q.d && (d || !q.tee)) { const g = { p: d ? [X + S * RAD + C * d * RAD, Z + C * RAD - S * d * RAD, h + d * Math.PI / 2] : [X + S * 2 * RAD, Z + C * 2 * RAD, h], thin: q.tee ? 2 : q.roads[d + 1].type === 'alley', d, q }; arms.push(g); FR = g; for (const [x0, x1, c] of LAYERS) for (const [a, b] of [[24, 44], [4, 24.2], [0, 4.2]]) ribbon(x0, x1, a, b, c); }
       FR = { p }; strip(-1.72 * W, 1.72 * W, 0, 2 * RAD, '#d8cdb8'); strip(-1.06 * W, 1.06 * W, -.4, q.tee ? RAD : 2 * RAD + .4, sky[3]); strip(-1.72 * W - .1, 1.72 * W + .1, RAD - mid, RAD + mid, sky[3]); FR = null; } // a little too long, so no hairlines show
     for (let [x0, x1, c] of [[-1.72, 1.72, '#d8cdb8'], [-1.12, 1.12, '#efe9dc'], [-1.06, 1.06, sky[3]], [-1, -.975, '#e8ebf0'], [.975, 1, '#e8ebf0']])
-      for (let i = zs.length - 2; i >= 0; i--) if (!hit(R.dist + zs[i] + .01, R.dist + zs[i + 1] - .01)) ribbon(x0, x1, zs[i] - (c === sky[3] && hit(R.dist + zs[i] - .3, R.dist + zs[i] - .1) ? .8 : .25), zs[i + 1] + (c === sky[3] && hit(R.dist + zs[i + 1] + .1, R.dist + zs[i + 1] + .3) ? .5 : 0), c); // overlapping, so no hairlines show between them
-    for (let z = Math.min(45, far - 6) - R.scroll % 4 + 3; z > -8; z -= 4) if (thin(R.dist + z) > .95 && !hit(R.dist + z, R.dist + z + 1.7)) for (const x of [-.345, .32]) strip(x, x + .025, z, z + 1.7, '#e8ebf0');
+      for (let i = zs.length - 2; i >= 0; i--) if (!hit(R.dist + zs[i] + .01, R.dist + zs[i + 1] - .01)) ribbon(x0, x1, zs[i] - (c === sky[3] && hit(R.dist + zs[i] - .3, R.dist + zs[i] - .1) ? .8 : Math.max(.25, (CAM + zs[i]) ** 2 / 3000)), zs[i + 1] + (c === sky[3] && hit(R.dist + zs[i + 1] + .1, R.dist + zs[i + 1] + .3) ? .5 : 0), c); // overlapping, so no hairlines show between them
+    for (let z = Math.min(125, far - 6) - R.scroll % 4 + 3; z > -8; z -= 4) if (thin(R.dist + z) > .95 && !hit(R.dist + z, R.dist + z + 1.7)) for (const x of [-.345, .32]) strip(x, x + .025, z, z + 1.7, '#e8ebf0');
     // houses: rows along the straights, four around the outside of a corner
     const slip2 = R.scroll - R.dist, add = (z, f) => list.push({ z, f });
     R.rows2.forEach((q, i) => {
       const nxt = R.rows2[i + 1], stop = nxt ? Math.max(...R.turns.filter(t => t.s < nxt.s - 1).map(t => t.s), ...R.xs.filter(t => !t.d && t.s < nxt.s - 1).map(t => t.s)) : 1e9, open = cross.find(t => !t.d && t.s > q.s && t.s < stop), end = Math.min(stop, R.dist + Math.min(far, 58));
       const base = q.s < 0 ? 0 : q.s, lo = Math.max(q.s, R.dist - 12);
-      for (let n = Math.floor((lo + slip2 - base) / q.B); ; n++) { let a = base + n * q.B - slip2, b = a + q.B; if (a >= end) break; a = Math.max(a, q.s); b = Math.min(b, stop); if (open) { if (a >= open.s && b <= open.s + 2 * RAD) continue; if (a < open.s) b = Math.min(b, open.s); else if (a < open.s + 2 * RAD) a = open.s + 2 * RAD; } const first = a === q.s || open && a === open.s + 2 * RAD; if (b - a > .4) for (const s of [-1, 1]) { const f = part => () => house(n * 7 + Math.round(q.id), s, a - R.dist, b - a, part), z = (a + b) / 2 - R.dist; if (first) add(z + 9, f(1)); add(z, f(first ? 2 : 0)); } }
+      for (let n = Math.floor((lo + slip2 - base) / q.B); ; n++) { let a = base + n * q.B - slip2, b = a + q.B; if (a >= end) break; a = Math.max(a, q.s); b = Math.min(b, stop); if (open) { if (a >= open.s && b <= open.s + 2 * RAD) continue; if (a < open.s) b = Math.min(b, open.s); else if (a < open.s + 2 * RAD) a = open.s + 2 * RAD; } const first = a === q.s || open && a === open.s + 2 * RAD; if (b - a > .4) for (const s of [-1, 1]) { const f = part => () => house(n * 7 + Math.round(q.id), s, a - R.dist, b - a, part), z = (a + b) / 2 - R.dist; if (first) add(z + 9, f(1)); add(z, f(first ? 2 : 0)); }
+        const fz = a - R.dist + .25; if (b - a > 4 && fz > -3.4 && fz < 45 && thin(a) > .95 && thin(b) > .95 && askew(fz) < .6 && !hit(a, a + 2)) add(fz, () => flag(n % 2 ? 1 : -1, fz, n)); }
     });
     for (const t of R.turns) if (!t.open && t.s - R.dist < far && t.s + arc(t) > R.dist - 8) { const ARC = arc(t);
       for (let i = 0; i < 4; i++) add(t.s + ARC * (i + .5) / 4 - R.dist, () => house(Math.round(t.s) + i * 5, -t.dir, t.s + ARC * i / 4 - R.dist, ARC / 4));
@@ -901,9 +929,10 @@
     }
     const hop = R.ents.find(e => e.done && e.k === 'bridge' && e.z < .3 && e.z > -2.8), jump = hop && !reduce ? Math.sin((.3 - hop.z) / 3.1 * Math.PI) * .22 : 0;
     for (const e of R.ents) if ((e.z > -3.6 || e.t === 'fork') && !!e.way === inside) list.push({ z: e.t === 'hole' ? 99 : e.t === 'fork' ? w ? -3.5 : Math.max(e.z, .05) : e.z, f: () => { const away = askew(e.z), n = tops.length; if (away > 1 && FLAT[e.t]) return; ctx.save(); ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); ent(e); ctx.restore(); if (away > .8) tops.length = n; } }); // round the corner: no signs yet
-    list.push({ z: w || R.nar > .3 || Math.abs(R.bend) > .1 ? -3.55 : 0, f: onDeck(() => { if (R.inv > 0 && R.state === 'ride' && Math.floor(R.t * 14) % 2) return; const q = sprite('hero' + R.wear, R.x, 0, .35, { rot: R.dx + R.bend * .13 + (reduce ? 0 : Math.sin(R.t * 22) * .008), y: reduce ? 0 : Math.abs(Math.sin(R.t * 17)) * .012 + jump }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } }) });
+    list.push({ z: w || R.nar > .3 || Math.abs(R.bend) > .1 ? -3.55 : 0, f: onDeck(() => { const q = sprite('hero' + R.wear, R.x, 0, .35, { rot: R.dx + R.bend * .13 + (reduce ? 0 : Math.sin(R.sway) * .012), y: jump, sq: reduce ? 0 : Math.sin(R.sway * 2) * .012, alpha: R.inv > 0 && R.state === 'ride' ? .7 + .3 * Math.cos(R.inv * 20) : 1 }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } }) });
     for (const e of R.ents) if (e.done) { if (e.id && e.z > -3) list.push({ z: e.z, f: () => sprite('c_' + e.id, .8, e.z - .3, .4, { rot: Math.sin(R.t * 7) * .05 }) }); } // standing by the way they made
     else if (e.id && !e.dead && !e.done) { const k = ran(e), z = runZ(e); list.push({ z, f: () => sprite('c_' + e.id, lerp(e.from + .25, howOf(e) === 'chase' ? e.x - .38 : e.x, k), z, .4, { y: k < 1 && !reduce ? Math.abs(Math.sin(R.t * 14)) * .05 : 0, rot: k < 1 ? Math.sin(R.t * 14) * .08 : e.at ? Math.sin(R.t * 9) * .05 : 0 }) }); } // the person who was sent
+    if (R.puffs.length) list.push({ z: w || R.nar > .3 || Math.abs(R.bend) > .1 ? -3.56 : -.02, f: onDeck(() => { for (const q of R.puffs) { const p = P(q.x, .1 + q.a * .03, q.z); if (p[5] < NEAR) continue; ctx.fillStyle = `rgba(240,243,248,${.75 * (1 - q.a) * Math.min(1, q.a * 8)})`; cloud(p[0], p[1], half * p[2] * (.024 + q.a * .046) * q.r, q.v * 20); } }) }); // exhaust
     if (R.state !== 'home') list.push(...drawPx(1));
     for (const f of R.fx) if (f.burst) list.push({ z: f.z - .1, f: () => burst(f) });
     for (const f of R.fx) if (f.img) list.push({ z: f.z, f: () => sprite(f.img, f.x, f.z, f.dw || .36, { rot: f.soft ? 0 : f.fly * f.a * 7, piv: .5, y: Math.sin(Math.min(1, f.a) * Math.PI) * (f.soft ? .18 : .7), alpha: 1 - Math.max(0, f.a - .7) * 2.4, shadow: 0 }) });
@@ -994,17 +1023,39 @@
     label(n, x - all / 2 + rad * 2 + gap + w / 2, y, size);
     icon('❤️', x - all / 2 + rad, y - size * .34, rad);
   }
+  let batch = new Map(); // same-coloured shapes of one layer go out in a single fill; anything off screen is skipped
+  function face4(a, b, c, d, f) {
+    if (Math.max(a[0], b[0], c[0], d[0]) < 0 && Math.min(a[5], b[5]) >= NEAR || Math.min(a[0], b[0], c[0], d[0]) > cw && Math.min(a[5], b[5]) >= NEAR) return;
+    if (Math.min(a[5], b[5]) < NEAR) { flush(); return quad(a, b, c, d, f); } // partly behind the camera: cut to size
+    if (!batch.has(f)) batch.set(f, []); batch.get(f).push(a, b, c, d);
+  }
+  function flush() { for (const [f, p] of batch) { ctx.fillStyle = f; ctx.beginPath(); for (let i = 0; i < p.length; i += 4) { ctx.moveTo(p[i][0], p[i][1]); for (let j = 1; j < 4; j++) ctx.lineTo(p[i + j][0], p[i + j][1]); ctx.closePath(); } ctx.fill(); } batch.clear(); }
   function house(k, s, z, B, part = 0) { // from z to z + B along the street, on side s. part 1: only the side wall (behind the shops round the corner), 2: all but that
-    const id = Math.abs(k + (s > 0 ? 3 : 0)), h = 1.5 + id % 4 * .38, xa = s * 1.72 * slimAt(z + .01), xb = s * 1.72 * slimAt(z + B - .01), x = xa, col = HOUSE[id % HOUSE.length];
-    const A0 = P(xa, 0, z + .01), B0 = P(xb, 0, z + B - .01); if (A0[5] < NEAR && B0[5] < NEAR) return; const up = (p, y) => proj(p[3], y - SY, p[5]), on = (f, y) => proj(lerp(A0[3], B0[3], f), y - SY, lerp(A0[5], B0[5], f)); // a flat front, also in a bend
-    if (s * ((B0[3] - A0[3]) * (-CAM - A0[5]) + (B0[5] - A0[5]) * A0[3]) <= 0) return quad(A0, B0, up(B0, h), up(A0, h), '#8d8478'); // seen from the back
-    if (part !== 2 && (z > -3.4 || part)) quad(P(x, 0, z), P(x + s * 2, 0, z), P(x + s * 2, h, z), P(x, h, z), '#8d8478'); // end wall
-    if (part === 1 || z > -3.4 && SX * s > 0) for (let y = .3; y + .3 < h; y += .46) for (const d of [.2, .62, 1.04]) quad(P(x + s * d, y, z), P(x + s * (d + .26), y, z), P(x + s * (d + .26), y + .28, z), P(x + s * d, y + .28, z), '#7fa9c4'); // seen up close from the overpass
-    if (part === 1) return; quad(A0, B0, up(B0, h), up(A0, h), col); if (B < 1.5) return;
-    const win = (f0, f1, y0, y1, c) => quad(on(f0, y0), on(f1, y0), on(f1, y1), on(f0, y1), c);
-    win(.1, .9, 0, .52, R.sky === 'night' ? '#ffdf94' : '#5c6675');
-    for (let y = .86; y + .3 < h; y += .46) { const c = R.sky === 'night' && (id + y * 10 | 0) % 2 ? '#ffdf94' : '#7fa9c4'; win(.14, .4, y, y + .28, c); win(.58, .84, y, y + .28, c); }
-    const aw = AWN[id % 4]; o = s * .26 * slimAt(z + B / 2) ** 2; quad(up(A0, .68), up(B0, .68), P(xb - o, .54, z + B - .01), P(xa - o, .54, z + .01), aw);
+    const id = Math.abs(k + (s > 0 ? 3 : 0)), floors = [2, 3, 4, 3][id % 4], top = .98 + floors * .56, h = top + .34, night = R.sky === 'night', [face, trim, end] = HOUSE[id % HOUSE.length], [sh, shd] = SHUT[(id >> 1) % 4], [tin, tind] = AWN[id % 4];
+    const xa = s * 1.72 * slimAt(z + .01), xb = s * 1.72 * slimAt(z + B - .01), x = xa, A0 = P(xa, 0, z + .01), B0 = P(xb, 0, z + B - .01); if (A0[5] < NEAR && B0[5] < NEAR) return;
+    // a flat front, also in a bend. o = how far out over the pavement
+    const fit = slimAt(z + B / 2) ** 2, edges = { 0: [A0, B0] }, edge = o => edges[o] = edges[o] || [P(xa - s * o * fit, 0, z + .01), P(xb - s * o * fit, 0, z + B - .01)], on = (f, y, o = 0) => { const [a, b] = edge(o); return proj(lerp(a[3], b[3], f), y - SY, lerp(a[5], b[5], f)); };
+    if (s * ((B0[3] - A0[3]) * (-CAM - A0[5]) + (B0[5] - A0[5]) * A0[3]) <= 0) return quad(A0, B0, on(1, h), on(0, h), end); // seen from the back
+    if (part !== 2 && (z > -3.4 || part)) quad(P(x, 0, z), P(x + s * 2, 0, z), P(x + s * 2, h, z), P(x, h, z), end); // end wall
+    if (part === 1 || z > -3.4 && SX * s > 0) for (let y = .34; y + .4 < h; y += .56) for (const d of [.2, .62, 1.04]) quad(P(x + s * d, y, z), P(x + s * (d + .26), y, z), P(x + s * (d + .26), y + .36, z), P(x + s * d, y + .36, z), sh); // seen up close from the overpass
+    if (part === 1) return; quad(A0, B0, on(1, h), on(0, h), face); if (B < 1.5) return;
+    const deep = Math.min(A0[5], B0[5]), far = deep > 24, near = clamp((17 - deep) / 7, 0, 1), fine = f => { flush(); if (near) { ctx.globalAlpha = near; f(); flush(); ctx.globalAlpha = 1; } }; // small details fade in as the house comes closer
+    const win = (f0, f1, y0, y1, c, o = 0) => face4(on(f0, y0, o), on(f1, y0, o), on(f1, y1, o), on(f0, y1, o), c);
+    const ledge = (y, t) => { flush(); quad(on(0, y), on(0, y, .06), on(0, y + t, .06), on(0, y + t), end); quad(on(0, y), on(1, y), on(1, y, .06), on(0, y, .06), end); win(0, 1, y, y + t, trim, .06); };
+    // folding wooden doors with a barred transom
+    win(.1, .9, 0, .74, night ? '#ffdf94' : '#2f5b50'); win(.1, .9, .54, .74, night ? '#e8b95e' : '#234740');
+    const each = f => { for (let i = 0; i < floors; i++) for (let j = 0; j < 3; j++) f(.1 + j * .3, 1.06 + i * .56, night && (id + i * 3 + j) % 3 === 0); };
+    each((f, y, lit) => { win(f, f + .2, y, y + .36, lit ? '#ffdf94' : sh); if (!far) win(f - .02, f + .22, y + .385, y + .42, trim); });
+    fine(() => {
+      for (let i = 0; i < 5; i++) { const f = .1 + i * .16; if (i) win(f - .006, f + .006, 0, .74, '#1b3831'); win(f + .035, f + .125, .06, .22, night ? '#f2cb78' : '#3f7567'); }
+      each((f, y, lit) => { if (lit) return; for (let l = 0; l < 3; l++) win(f + .02, f + .18, y + .05 + l * .1, y + .09 + l * .1, shd); win(f + .094, f + .106, y, y + .36, trim); });
+    });
+    ledge(.92, .06); ledge(top - .02, .07);
+    if (!far) for (let j = 0; j < 3; j++) win(.1 + j * .3, .3 + j * .3, top + .11, top + .23, trim); // parapet panels
+    if (!far) ledge(h - .05, .05);
+    // corrugated tin awning
+    const slope = (f0, f1, c) => face4(on(f0, .92), on(f1, .92), on(f1, .77, .28), on(f0, .77, .28), c);
+    slope(0, 1, tin); fine(() => { for (let i = 0; i < 10; i++) slope(i / 10, i / 10 + .045, tind); }); win(0, 1, .745, .775, tind, .28); flush();
   }
   const even = z => Math.min(1, 1 / sc(z)); // behind the rider nothing grows any further, so overtakers stay the shipper's size
   const seen = (w, z) => w * (1 + .45 * (1 - sc(Math.max(0, z)))); // draw far things a little bigger than true perspective so they read early
@@ -1021,9 +1072,21 @@
     const p = P(f.x, 0, f.z), u = BW * half * p[2] / 584, mix = k => a[k] + (b[k] - a[k]) * (n - i);
     for (let k = 0; k < 15; k++) { const g = B.regs[k + 3], j = k * 4; ctx.save(); ctx.globalAlpha = mix(j + 3); ctx.translate(p[0] + mix(j) * u, p[1] - mix(j + 1) * u); ctx.rotate(-mix(j + 2) * Math.PI / 180); ctx.drawImage(B.img, ...g, -g[2] * 1.5 * u, -g[3] * 1.5 * u, g[2] * 3 * u, g[3] * 3 * u); ctx.restore(); }
   }
+  // the cat breathes, blinks, and its pupils follow the rider; eye positions are in the picture's own pixels (532 wide)
+  function catLife(e) {
+    const t = R.t + e.ph, shut = !reduce && t % 2.8 < .14;
+    return { sq: reduce ? 0 : Math.sin(t * 3.4) * .05, over: (W, H) => {
+      const near = Math.max(0, 1 - e.z / 14), px = clamp((R.x - e.x) * 1.6, -1, 1) * 18, py = near * 5; ctx.translate(-W / 2, -H); ctx.scale(W / 532, W / 532); ctx.strokeStyle = '#050a14'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+      for (const [x, y, tilt, skin] of [[139, 196, -.27, '#f3cfba'], [264, 155, -.13, '#fff']]) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ctx.beginPath(); ctx.ellipse(0, 0, shut ? 45 : 40, shut ? 25 : 19, 0, 0, TAU); ctx.fillStyle = shut ? skin : '#fff'; ctx.fill();
+        if (shut) { ctx.beginPath(); ctx.moveTo(-36, 0); ctx.quadraticCurveTo(0, 14, 36, 0); ctx.stroke(); }
+        else { ctx.save(); ctx.clip(); ctx.beginPath(); ctx.arc(px, py, 16, 0, TAU); ctx.fillStyle = '#050a14'; ctx.fill(); ctx.restore(); ctx.beginPath(); ctx.ellipse(0, 0, 40, 19, 0, 0, TAU); ctx.stroke(); }
+        ctx.restore();
+      } } };
+  }
   let tops = [];
   function ent(e) {
-    if (e.t === 'e') { const k = D.KINDS[e.k], q = sprite(e.k, e.x, e.z, seen(k.dw, e.z), { flash: e.f > 0, flip: k.walk && Math.cos(R.t * 1.3 + e.ph) < 0 && e.k === 'chicken', rot: k.walk || e.k === 'bot' ? Math.sin(R.t * 8 + e.ph) * .06 : 0 }); if (q && e.k !== 'bot') power(e.req, q[0], q[1] - 2, clamp(q[2] * .38, 18, 34)); }
+    if (e.t === 'e') { const k = D.KINDS[e.k], q = sprite(e.k, e.x, e.z, seen(k.dw, e.z), { ...(e.k === 'cat' ? catLife(e) : 0), flash: e.f > 0, flip: k.walk && Math.cos(R.t * 1.3 + e.ph) < 0 && e.k === 'chicken', rot: k.walk || e.k === 'bot' ? Math.sin(R.t * 8 + e.ph) * .06 : e.k === 'cat' && !reduce ? Math.sin(R.t * 1.7 + e.ph) * .03 : 0 }); if (q && e.k !== 'bot') power(e.req, q[0], q[1] - 2, clamp(q[2] * .38, 18, 34)); }
     else if (e.t === 'over') sprite(e.k, e.x, e.z, D.OVERTAKE[e.k].dw * even(e.z), { rot: Math.cos(R.t * 1.1 + e.ph) * .03 });
     else if (e.t === 'hole') { const p = P(e.x, 0, e.z), w = seen(.42, e.z) * half * p[2]; ctx.fillStyle = '#2b2f3a'; ctx.beginPath(); ctx.ellipse(p[0], p[1], w, w * .34, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#7a93a8'; ctx.beginPath(); ctx.ellipse(p[0], p[1] + w * .06, w * .68, w * .2, 0, 0, TAU); ctx.fill(); }
     else if (e.t === 'crate') rollBarrel(e);
@@ -1085,10 +1148,15 @@
   cv.addEventListener('pointermove', e => { if (drag && R) R.tx = clamp(drag.t + (e.clientX - drag.x) / half * 1.35, -.86, .86); });
   ['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, () => { drag = null; }));
   addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; if (e.key === 'Escape') openPhone(); if (R && R.o.crew && !e.repeat && R.o.crew[e.key - 1]) assign(R.o.crew[e.key - 1]); }); addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
-  let last = 0, acc = 0;
+  let last = 0;
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; if (!R) return;
-    acc += dt * D.PACE; while (acc >= STEP) { acc -= STEP; if (R.state === 'ride') { const d = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0); if (d) R.tx = clamp(R.tx + d * STEP * 2.3, -.86, .86); update(STEP); } else if (R.state === 'home') { R.t += STEP; R.scroll += V * .6 * STEP; } }
+    // split the real frame time evenly: every frame moves exactly as far as the time it stays on screen
+    const run = dt * D.PACE, n = Math.ceil(run / STEP - .05), h = run / n;
+    for (let i = 0; i < n; i++) {
+      if (R.state === 'ride') { const d = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0); if (d) R.tx = clamp(R.tx + d * h * 2.3, -.86, .86); update(h); }
+      else if (R.state === 'home') { R.t += h; R.scroll += V * .6 * h; R.sway += h * 3; exhaust(h, V * .6); }
+    }
     stepPx(dt); draw();
   }
   if (TRY) { save.story = 1; save.level = Math.max(save.level, Math.min(TRY, LAST)); home(TRY); phone(TRY); } else home();

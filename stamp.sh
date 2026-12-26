@@ -5,5 +5,6 @@ for f in art data game; do
   v=$(shasum "$f.js" | cut -c1-8)
   sed -i.bak -E "s#src=\"$f\.js(\?v=[0-9a-f]*)?\"#src=\"$f.js?v=$v\"#" index.html
 done
+v=$(shasum ui.css | cut -c1-8); sed -i.bak -E "s#href=\"ui\.css(\?v=[0-9a-f]*)?\"#href=\"ui.css?v=$v\"#" index.html
 rm -f index.html.bak
-grep -o 'src="[a-z]*\.js?v=[0-9a-f]*"' index.html
+grep -oE '(src|href)="[a-z]*\.(js|css)\?v=[0-9a-f]*"' index.html
