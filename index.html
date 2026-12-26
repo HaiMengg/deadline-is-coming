@@ -55,7 +55,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3,.d{font-family:"Baloo 2",system-ui,sans-serif;font-
 #hmid .r{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 #time{font:800 28px/1 "Baloo 2";font-variant-numeric:tabular-nums}#time.hot{color:#ff9b8a}
 #hpbox{display:flex;gap:3px;align-self:center;align-items:center;font-size:12px;white-space:nowrap}#hpbox i{width:15px;height:15px;border-radius:4px;border:2px solid #8a92a3}#hpbox i.on{background:var(--sun);border-color:#fff}#hpbox b{margin-left:3px;color:#9fe3ff}
-#left{flex:none;width:84px}#fuel{display:flex;align-items:center;gap:5px;margin-top:6px;background:rgba(32,36,46,.86);border-radius:10px;padding:5px 8px 5px 6px;font-size:14px;line-height:1}#fuel div{flex:1;height:10px;border-radius:3px;background:#565e70;overflow:hidden}#fuel i{display:block;height:100%;background:#54cf7a}#fuel.low{background:#b3261a;animation:blink .5s infinite alternate}#fuel.low i{background:#ffd84a}@keyframes blink{to{opacity:.6}}
+#left{flex:none;width:84px}#fuel{display:flex;align-items:center;gap:5px;margin-top:6px;background:rgba(32,36,46,.86);border-radius:10px;padding:5px 8px 5px 6px;font-size:14px;line-height:1}#fuel div{flex:1;height:10px;border-radius:3px;background:#565e70;overflow:hidden}#fuel i{display:block;height:100%;background:#54cf7a}#fuel span{color:#fff;font-size:12px;font-weight:700}#fuel.mid i{background:#ffc21a}#fuel.low i{background:#ff4b3a}#fuel.low{box-shadow:0 0 0 2px #ff4b3a;animation:blink .5s infinite alternate}@keyframes blink{to{opacity:.6}}
 #buffs{display:flex;flex-wrap:wrap;gap:5px}#buffs span{margin-top:9px;background:#1c78d0;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700}#buffs .bad{background:#c93225}#buffs .goal{background:#c04a06}#buffs .goal.ok{background:#12834a}
 #turn{margin-left:auto;font-size:13px;font-weight:600;white-space:nowrap}
 #prog{position:relative;height:8px;border-radius:4px;background:#565e70;margin:10px 8px 2px 0}#prog i{position:absolute;left:0;top:0;bottom:0;background:var(--sun);border-radius:4px}
@@ -85,7 +85,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3,.d{font-family:"Baloo 2",system-ui,sans-serif;font-
   </section>
   <section id="ride" class="scr">
     <canvas id="cv" aria-label="Đường phố nhìn từ sau lưng shipper"></canvas>
-    <div id="hud"><div id="left"><button id="mini" aria-label="Mở điện thoại xem bản đồ và đơn hàng"><canvas id="mapS" width="168" height="168"></canvas></button><div id="fuel" role="img"><span>⛽</span><div><i id="fuelBar"></i></div></div></div>
+    <div id="hud"><div id="left"><button id="mini" aria-label="Mở điện thoại xem bản đồ và đơn hàng"><canvas id="mapS" width="168" height="168"></canvas></button><div id="fuel" role="img"><span>Xăng</span><div><i id="fuelBar"></i></div></div></div>
       <div id="hmid"><div class="r"><span id="time">6:00</span><span id="hpbox" role="img"></span><span id="turn"></span></div><div id="prog"><i></i><b></b></div><div id="buffs"></div></div></div>
     <div id="hint"></div>
   </section>

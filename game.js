@@ -59,7 +59,7 @@
     const seed = `${save.month}/${save.day}/${save.slot}/${save.roll}`, r = rng(seed), lvl = (save.month - 1) * 5 + save.day - 1, out = [], used = new Set(), folks = [...A.CUST].sort(() => r() - .5);
     for (let i = 0; i < 3; i++) {
       let k; do k = Math.floor(r() * D.ITEMS.length); while (used.has(k)); used.add(k);
-      const len = Math.round([340, 410, 480][i] + r() * 40 + lvl * 6), boss = i === 2 || (i === 1 && save.slot === 2);
+      const len = Math.round([310, 370, 430][i] + r() * 40 + lvl * 6), boss = i === 2 || (i === 1 && save.slot === 2);
       const cust = folks[i];
       out.push({ id: seed + '#' + i, item: D.ITEMS[k], shop: D.SHOPS[k], cust: cust.id, from: `Số ${1 + Math.floor(r() * 90)} ${pick(r, D.STREETS)}`, to: `Số ${1 + Math.floor(r() * 90)} ${pick(r, D.STREETS)}`, note: pick(r, D.NOTES),
         len, lvl, boss: boss ? ['bossHR', 'bossRent', 'bossRoller'][(lvl + i) % 3] : null, time: Math.round((len / V * 1.02 + 2.5 + (boss ? 11 : 0)) * 6 / 5) * 5, pay: Math.round(26 + i * 9 + (boss ? 10 : 0) + lvl * 1.5 + r() * 6), fine: 3 + i, route: route(r), weather: pick(r, ['day', 'day', 'dusk', 'night']), wx: r() < .5 ? pick(r, Object.keys(D.WEATHER)) : null, dry: r() < .6 });
@@ -119,8 +119,9 @@
   }
 
   // ---------- ride: world ----------
+  // V is the riding speed; speeds in DATA.KINDS are written against KV, so changing V keeps traffic in proportion.
   // Road space: x -1..1 across, z forward from the lead rider. Speeds are units per second.
-  const TANK = 520, V = 9, FAR = 52, CAM = 9, STEP = 1 / 60, CLOCK = 6; // one real second = six app seconds
+  const TANK = 520, V = 6.3, KV = 9, FAR = 52, CAM = 9, STEP = 1 / 60, CLOCK = 6; // one real second = six app seconds
   let R = null, cw = 0, ch = 0, dpr = 1;
   const cv = $('cv'), ctx = cv.getContext('2d');
   function resize() { const b = cv.getBoundingClientRect(); if (!b.width) return; dpr = Math.min(2, window.devicePixelRatio || 1); cw = b.width; ch = b.height; cv.width = cw * dpr; cv.height = ch * dpr; }
@@ -171,7 +172,7 @@
   function startRide(o) {
     const p = plan(o);
     R = { o, ...p, dist: 0, scroll: 0, t: 0, x: 0, tx: 0, hp: 3 + save.up.box, full: 3 + save.up.box, shield: 0, buff: {}, pow: 2 + save.up.dmg, twice: false, path: [], fuel: o.low ? o.len * .66 / TANK : 1, sky: o.weather, flash: 0, wear: '', cough: 0, extra: 0, dx: 0, ents: [], shots: [], fx: [], bubbles: [], coins: 0, fire: 0, gun: 'dep', gunT: 0, slow: 0, inv: 0, shake: 0, boss: null, end: null, state: 'ride', bend: 0, overAt: 0, hits: 0 };
-    hideSheet(); show('ride'); resize(); hudAt = 0; hint(save.done ? `${D.WALLS[R.pz.wall].n} chặn đường phía trước, cần sức ${R.pz.need}!` : 'Kéo ngang để lái. Dép tự bay!', 3); $('buffs').innerHTML = '';
+    hideSheet(); show('ride'); resize(); hudAt = 0; hint(save.done ? `${D.WALLS[R.pz.wall].n} chặn đường phía trước, cần lực ném ${R.pz.need}!` : 'Kéo ngang để lái. Dép tự bay!', 3); $('buffs').innerHTML = '';
     beep(180, .3, 'sawtooth', .03, 420);
   }
   let hintT = 0;
@@ -179,13 +180,13 @@
 
   const say = (e, t, d = 1.9) => { if (R.bubbles.length < 2 && !(e.t === 'e' && R.ents.some(g => (g.t === 'gate' || g.t === 'pow' || g.t === 'wall') && g.z > 0 && g.z < 24))) R.bubbles.push({ e, t, d }); };
   const pop = (t, x, z, c = '#fff', y = .5) => R.fx.push({ t, x, z, y, c, a: 0 });
-  const OUCH = ['Hàng vẫn ổn... chắc vậy!', 'Ui, tiếng gì rắc rắc?', 'Khách ơi, đồ này vốn hơi méo!', 'Fix sau, giao trước!'];
+  const OUCH = ['Không sao... chắc vậy!', 'Ui, cái lưng của tui!', 'Đau hơn bị HR từ chối!', 'Fix sau, giao trước!'];
   const mend = n => { R.hp = Math.min(R.full, R.hp + n); };
   function crash(e, why) {
     if (R.inv > 0 || R.state !== 'ride') return;
     R.inv = 1.3; R.shake = reduce ? 0 : .35;
     if (R.shield > 0) { R.shield--; hint('Mũ bảo hiểm đỡ giúp một cú!', 1.6); beep(500, .2, 'triangle', .06, 250); return; }
-    R.slow = 1.2; R.hits++; R.hp--; beep(150, .22, 'sawtooth', .06, 70); pop('Móp thùng!', R.x, 0, '#ffb3a8', .8);
+    R.slow = 1.2; R.hits++; R.hp--; beep(150, .22, 'sawtooth', .06, 70); pop('Ui da!', R.x, 0, '#ffb3a8', .8);
     if (why) hint(why, 1.8);
     if (R.hp <= 0) return finish(false);
     say({ x: R.x, z: 0, h: .62 }, OUCH[R.hits % OUCH.length], 1.4);
@@ -205,7 +206,7 @@
   function pickPower(op) {
     const was = R.pow; R.pow = powUp(was, op, R.twice); const dbl = R.twice && (op.add || op.mul); R.twice = !!op.next; R.path.push(op.big + (dbl ? ' (2 lần)' : ''));
     if (op.cash) R.coins += op.cash;
-    pop(op.cash ? `+${op.cash}k` : op.next ? 'Bảng sau x2!' : `Sức ${was} → ${R.pow}`, R.x, 1, '#ffe08a', .9); hint(op.n, 1.8); beep(520, .22, 'triangle', .06, 700 + Math.min(900, R.pow * 40));
+    pop(op.cash ? `+${op.cash}k` : op.next ? 'Bảng sau x2!' : `Lực ${was} → ${R.pow}`, R.x, 1, '#ffe08a', .9); hint(op.n, 1.8); beep(520, .22, 'triangle', .06, 700 + Math.min(900, R.pow * 40));
   }
   function breakWall(e) {
     e.dead = 1; const w = D.WALLS[e.k];
@@ -225,8 +226,8 @@
     else if (v.t === 'horde') for (let i = 0; i < v.n; i++) R.ents.push({ t: 'e', k: 'bot', x: clamp(v.x + (i % 3 - 1) * .34 + R.r() * .06, -.88, .88), z: z + Math.floor(i / 3) * 2.2, hp: h, max: h, ph: R.r() * 6, x0: 0, mute: i });
     else if (v.t === 'hole') R.ents.push({ t: 'hole', x: v.x, z });
     else if (v.t === 'wx') { const w = D.WEATHER[R.o.wx]; R.sky = R.o.wx; R.flash = 1; hint(w.say, 3.2); beep(140, .5, 'sawtooth', .04, 80); }
-    else if (v.t === 'pow') { R.ents.push({ t: 'pow', z, g: v.g, x: 0 }); if (!save.done && !R.path.length) hint(`Chọn bảng cho đủ sức ${R.pz.need} để phá ${D.WALLS[R.pz.wall].n.toLowerCase()}!`, 4); }
-    else if (v.t === 'wall') { R.wall = { t: 'wall', k: R.pz.wall, need: R.pz.need, z, x: 0 }; R.ents.push(R.wall); hint(R.pow >= R.pz.need ? 'Đủ sức rồi, tông thẳng!' : 'Chưa đủ sức rồi...', 2.4); beep(120, .5, 'sawtooth', .05, 90); }
+    else if (v.t === 'pow') { R.ents.push({ t: 'pow', z, g: v.g, x: 0 }); if (!save.done && !R.path.length) hint(`Chọn bảng cho đủ lực ${R.pz.need} để phá ${D.WALLS[R.pz.wall].n.toLowerCase()}!`, 4); }
+    else if (v.t === 'wall') { R.wall = { t: 'wall', k: R.pz.wall, need: R.pz.need, z, x: 0 }; R.ents.push(R.wall); hint(R.pow >= R.pz.need ? 'Đủ lực rồi, phá thôi!' : 'Chưa đủ lực rồi...', 2.4); beep(120, .5, 'sawtooth', .05, 90); }
     else if (v.t === 'gate' && v.wx) { const w = D.WEATHER[v.wx], g = [w.right, pick(R.r, w.wrong)]; if (R.r() < .5) g.reverse(); R.ents.push({ t: 'gate', z, g: g.map(k => ({ k })), x: 0, wx: v.wx }); }
     else if (v.t === 'gate') { // a trade: skip sides that make no sense right now
       const ok = Object.keys(D.BOARDS).filter(k => !D.BOARDS[k].wx && k !== 'fuel' && !(k === 'mend' && R.hp >= R.full) && !(k === 'shortcut' && R.hp < 2)), a = v.low ? 'fuel' : pick(R.r, ok), g = [a, pick(R.r, ok.filter(k => k !== a))];
@@ -259,7 +260,7 @@
     R.next = nt ? { dir: nt.dir, d: Math.max(0, dTurn) } : null;
     R.ev = R.ev.filter(e => {
       if (e.t === 'over' || e.t === 'wx') { if (e.s <= R.dist) { spawn(e); return false; } return true; }
-      const own = e.t === 'horde' ? D.KINDS.bot.v : e.t === 'e' ? D.KINDS[e.k].v : 0, z = (e.s - R.dist) * (V - own) / V;
+      const own = e.t === 'horde' ? D.KINDS.bot.v : e.t === 'e' ? D.KINDS[e.k].v : 0, z = (e.s - R.dist) * (1 - own / KV);
       if (held || z > FAR) return true;
       spawn(e, z); return false;
     });
@@ -297,7 +298,7 @@
         e.hp -= s.dmg; e.f = .1;
         if (e.hp <= 0) {
           if (e.t === 'e') defeat(e, D.KINDS[e.k]);
-          else if (e.t === 'crate') { e.dead = 1; if (e.c === 'coffee') { delete R.buff.jam; R.buff.speed = 5; hint('Cà phê sữa đá: chạy nhanh 5 giây!'); } else if (e.c === 'mend') { mend(1); hint('Có băng keo! Vá lại thùng hàng.'); } else { R.gun = e.c; R.gunT = 13; R.fire = 0; hint('Nhặt được: ' + D.WEAPONS[e.c].n + '!'); } beep(600, .2, 'triangle', .06, 1200); }
+          else if (e.t === 'crate') { e.dead = 1; if (e.c === 'coffee') { delete R.buff.jam; R.buff.speed = 5; hint('Cà phê sữa đá: chạy nhanh 5 giây!'); } else if (e.c === 'mend') { mend(1); hint('Nước mía mát lạnh! Khỏe lại một nấc.'); } else { R.gun = e.c; R.gunT = 13; R.fire = 0; hint('Nhặt được: ' + D.WEAPONS[e.c].n + '!'); } beep(600, .2, 'triangle', .06, 1200); }
           else bossOut(true);
         }
         if (s.dead) break;
@@ -317,7 +318,7 @@
     for (const e of R.ents) {
       if (e.dead) continue; if (e.f > 0) e.f -= dt;
       if (e.t === 'e') {
-        const k = D.KINDS[e.k]; e.z -= R.sp * (1 - k.v / V) * dt; if (k.walk) e.x = clamp(e.x0 + Math.sin(R.t * 1.3 + e.ph) * k.walk, -.9, .9);
+        const k = D.KINDS[e.k]; e.z -= R.sp * (1 - k.v / KV) * dt; if (k.walk) e.x = clamp(e.x0 + Math.sin(R.t * 1.3 + e.ph) * k.walk, -.9, .9);
         if (!e.said && e.z < 17 && !e.mute) { e.said = 1; if (e.k !== 'bot' || Math.random() < .6) say(e, pick(Math.random, k.say)); }
         if (near(e, k.w, .4)) { if (R.inv <= 0) { crash(e); defeat(e, { ...k, coin: 0 }); } }
       } else if (e.t === 'hole') { e.z -= R.sp * dt; if (!e.hit && Math.abs(e.x - R.x) < .28 && Math.abs(e.z) < .4) { e.hit = 1; R.slow = 1; R.coins = Math.max(0, R.coins - 1); hint('Ổ gà! Xóc rớt mất 1.000đ', 1.5); beep(120, .15, 'square', .05); } }
@@ -338,9 +339,9 @@
         if (!e.said && e.z < 18) { e.said = 1; say(e, 'Tháng sau tao trả mà!', 2.6); hint('Thằng bạn nợ tiền kìa! Ném dép đòi nợ!', 2.2); } if (e.z > 46) e.dead = 1;
       } else if (e.t === 'boss') {
         const k = D.BOSSES[e.k]; e.z += (15 - e.z) * Math.min(1, dt * 1.5); e.at += dt; e.x = Math.sin(e.at * .9) * .5; e.shot -= dt;
-        if (e.shot <= 0) { e.shot = Math.max(1, 1.7 - R.o.lvl * .04); R.ents.push({ t: 'jd', x: e.x, z: e.z - .5, vx: clamp((R.x - e.x) / 1.7, -.7, .7), s: pick(Math.random, k.shots) }); }
+        if (e.shot <= 0) { e.shot = Math.max(1, 1.7 - R.o.lvl * .04); R.ents.push({ t: 'jd', x: e.x, z: e.z - .5, vx: clamp((R.x - e.x) / 2.1, -.7, .7), s: pick(Math.random, k.shots) }); }
         if (e.at > 24) bossOut(false);
-      } else if (e.t === 'jd') { e.z -= 8 * dt; e.x += e.vx * dt; if (Math.abs(e.x - R.x) < .22 && Math.abs(e.z) < .4) { e.dead = 1; crash(e, `Trúng “${e.s}”!`); } }
+      } else if (e.t === 'jd') { e.z -= 6.5 * dt; e.x += e.vx * dt; if (Math.abs(e.x - R.x) < .22 && Math.abs(e.z) < .4) { e.dead = 1; crash(e, `Trúng “${e.s}”!`); } }
       if (e.z < -3.4) e.dead = 1;
     }
     R.ents = R.ents.filter(e => !e.dead);
@@ -356,16 +357,16 @@
     const o = R.o, left = o.time + R.extra - R.t * CLOCK, t = $('time');
     t.textContent = left >= 0 ? mmss(left) : 'Muộn ' + mmss(-left); t.classList.toggle('hot', left < 60);
     $('turn').textContent = R.boss ? D.BOSSES[R.o.boss].n : R.next ? (R.next.d < 8 ? 'Đang rẽ ' + (R.next.dir > 0 ? 'phải' : 'trái') : `Rẽ ${R.next.dir > 0 ? 'phải' : 'trái'} · ${meters(R.next.d)} m`) : `Còn ${meters(Math.max(0, o.len - R.dist))} m`;
-    $('hpbox').innerHTML = Array.from({ length: R.full }, (_, i) => `<i class="${i < R.hp ? 'on' : ''}"></i>`).join('') + (R.shield ? `<b>+${R.shield} mũ</b>` : ''); $('hpbox').setAttribute('aria-label', `Thùng hàng còn ${R.hp}/${R.full}`);
-    $('fuelBar').style.width = R.fuel * 100 + '%'; $('fuel').className = R.fuel < .25 ? 'low' : ''; $('fuel').setAttribute('aria-label', `Bình xăng còn ${Math.round(R.fuel * 100)}%`);
-    $('buffs').innerHTML = (R.pz.open ? '' : `<span class="goal${R.pow >= R.pz.need ? ' ok' : ''}">Sức ${R.pow} / cần ${R.pz.need}</span>`) + (R.twice ? '<span>Bảng sau x2</span>' : '') + Object.entries(R.buff).map(([k, v]) => `<span class="${D.BUFFS[k][1] ? '' : 'bad'}">${D.BUFFS[k][0]} · ${Math.ceil(v)}s</span>`).join('');
+    $('hpbox').innerHTML = R.shield ? `<b>+${R.shield} mũ</b>` : ''; cv.setAttribute('aria-label', `Đường phố. Sức khỏe ${R.hp}/${R.full}`);
+    $('fuelBar').style.width = R.fuel * 100 + '%'; $('fuel').className = R.fuel < .25 ? 'low' : R.fuel < .55 ? 'mid' : ''; $('fuel').setAttribute('aria-label', `Bình xăng còn ${Math.round(R.fuel * 100)}%`);
+    $('buffs').innerHTML = (R.pz.open ? '' : `<span class="goal${R.pow >= R.pz.need ? ' ok' : ''}">Lực ${R.pow} / cần ${R.pz.need}</span>`) + (R.twice ? '<span>Bảng sau x2</span>' : '') + Object.entries(R.buff).map(([k, v]) => `<span class="${D.BUFFS[k][1] ? '' : 'bad'}">${D.BUFFS[k][0]} · ${Math.ceil(v)}s</span>`).join('');
     $('prog').firstElementChild.style.width = clamp(R.dist / o.len * 100, 0, 100) + '%';
     drawMap($('mapS'), o, Math.max(.001, R.dist / o.len), 1.7);
   }
   function openPhone() {
     if (!R || R.state !== 'ride') return; R.state = 'pause'; const o = R.o, c = custOf(o), late = o.time + R.extra - R.t * CLOCK;
     sheet(`<div class="bh"><span>Giao Lẹ</span><span>${vnd(save.money)}</span></div><canvas id="big" width="740" height="440"></canvas><div class="in"><h2>Giao cho ${c.n}</h2><b>${o.to}</b><p class="q">“${o.note}”</p>
-      <div class="kv"><span>Nhận diện</span><b style="white-space:normal;text-align:right">${c.d}</b></div>${R.pz.open ? '' : `<div class="kv"><span>Chốt: ${D.WALLS[R.pz.wall].n}</span><b>sức ${R.pow}, cần ${R.pz.need}</b></div>`}<div class="kv"><span>Còn lại</span><b>${meters(Math.max(0, o.len - R.dist))} m</b></div><div class="kv"><span>Hạn giao</span><b class="${late < 60 ? 'neg' : ''}">${late >= 0 ? mmss(late) : 'muộn ' + mmss(-late)}</b></div>
+      <div class="kv"><span>Nhận diện</span><b style="white-space:normal;text-align:right">${c.d}</b></div>${R.pz.open ? '' : `<div class="kv"><span>Chốt: ${D.WALLS[R.pz.wall].n}</span><b>lực ${R.pow}, cần ${R.pz.need}</b></div>`}<div class="kv"><span>Còn lại</span><b>${meters(Math.max(0, o.len - R.dist))} m</b></div><div class="kv"><span>Hạn giao</span><b class="${late < 60 ? 'neg' : ''}">${late >= 0 ? mmss(late) : 'muộn ' + mmss(-late)}</b></div>
       <button class="btn" id="go">Chạy tiếp</button><button class="btn line" id="quit">Hủy đơn</button></div>`);
     drawMap($('big'), o, Math.max(.001, R.dist / o.len));
     $('go').onclick = () => { hideSheet(); R.state = 'ride'; }; $('quit').onclick = () => { R.state = 'ride'; finish(false, true); };
@@ -379,8 +380,8 @@
     if (!ok && !quit) { // lost: same order, same boards, try another way
       const run = R, w = D.WALLS[R.pz.wall]; beep(200, .3, 'triangle', .07, 90);
       setTimeout(() => { if (R !== run) return;
-        sheet(`<div class="in"><img class="cust" alt="" src="${A.url(A.src[wall ? R.pz.wall : 'hero' + R.wear])}"><h2>${wall ? 'Không đủ sức!' : 'Bể đơn rồi!'}</h2><p class="q">${wall ? `${w.n}: “${w.win}”` : 'Thùng hàng nát như cái CV của mình.'}</p>
-          ${wall ? `<div class="kv"><span>Sức của bạn</span><b class="neg">${R.pow}</b></div><div class="kv"><span>Cần có</span><b>${R.pz.need}</b></div><div class="kv"><span>Đã chọn</span><b style="white-space:normal;text-align:right">${R.path.join(', ')}</b></div><p class="q">Các bảng vẫn y như cũ. Thử đổi một lựa chọn xem!</p>` : ''}
+        sheet(`<div class="in"><img class="cust" alt="" src="${A.url(A.src[wall ? R.pz.wall : 'hero' + R.wear])}"><h2>${wall ? 'Không đủ lực!' : 'Kiệt sức rồi!'}</h2><p class="q">${wall ? `${w.n}: “${w.win}”` : 'Nằm bẹp dí như cái CV bị từ chối.'}</p>
+          ${wall ? `<div class="kv"><span>Lực của bạn</span><b class="neg">${R.pow}</b></div><div class="kv"><span>Cần có</span><b>${R.pz.need}</b></div><div class="kv"><span>Đã chọn</span><b style="white-space:normal;text-align:right">${R.path.join(', ')}</b></div><p class="q">Các bảng vẫn y như cũ. Thử đổi một lựa chọn xem!</p>` : ''}
           <button class="btn" id="again">Chơi lại đơn này</button><button class="btn line" id="give">Bỏ đơn, đền ${vnd(Math.min(10, save.money))}</button></div>`);
         $('again').onclick = () => startRide(run.o); $('give').onclick = () => { run.state = 'ride'; finish(false, true); };
       }, 900); return;
@@ -464,13 +465,32 @@
     if (!R.end) { const p = P(0, 0, 60), y = hy - 14 + (reduce ? 0 : Math.sin(R.t * 3) * 3); ctx.fillStyle = '#12924f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p[0], y - 22, 12, Math.PI * .85, Math.PI * .15); ctx.lineTo(p[0], y); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p[0], y - 23, 4.5, 0, TAU); ctx.fill(); label(meters(Math.max(0, R.o.len - R.dist)) + ' m', p[0], y - 41, 15); label(custOf(R.o).n, p[0], y - 59, 14, '#d6ffe2'); }
     for (const f of R.fx) if (f.t) { const p = P(f.x, f.y + f.a * .5, Math.max(-.5, f.z)); ctx.globalAlpha = clamp(2.2 - f.a * 2, 0, 1); label(f.t, clamp(p[0], 60, cw - 60), p[1], clamp(30 * p[2], 14, 24), f.c); ctx.globalAlpha = 1; }
     R.bubbles.forEach(bubble);
-    const lead = P(R.x, .7, 0); label('SỨC ' + R.pow, lead[0], lead[1], 18, '#ffe08a');
-    if (R.gun !== 'dep') { ctx.fillStyle = '#20242e'; ctx.fillRect(lead[0] - 26, lead[1] + 5, 52, 7); ctx.fillStyle = '#ffc21a'; ctx.fillRect(lead[0] - 24, lead[1] + 7, 48 * clamp(R.gunT / 13, 0, 1), 3); }
+    const lead = P(R.x, .7, 0); health(lead[0], lead[1] - 8);
+    if (R.gun !== 'dep') { ctx.fillStyle = '#20242e'; ctx.fillRect(lead[0] - 26, lead[1] + 4, 52, 7); ctx.fillStyle = '#ffc21a'; ctx.fillRect(lead[0] - 24, lead[1] + 6, 48 * clamp(R.gunT / 13, 0, 1), 3); }
     if (R.sky === 'rain' && !reduce) { ctx.strokeStyle = 'rgba(235,245,255,.4)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 46; i++) { const x = (i * 97.3 + R.t * 60) % (cw + 40), y = (i * 53.7 + R.t * 760) % ch; ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 17); } ctx.stroke(); }
     if (R.sky === 'heat') { const sx = cw * .78, sy = hy * .52; ctx.fillStyle = 'rgba(255,250,210,.35)'; ctx.beginPath(); ctx.arc(sx, sy, 48 + (reduce ? 0 : Math.sin(R.t * 3) * 4), 0, TAU); ctx.fill(); ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(sx, sy, 28, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,170,40,.13)'; ctx.fillRect(-9, 0, cw + 18, ch); }
     if (R.sky === 'cold') { ctx.fillStyle = 'rgba(215,232,245,.2)'; ctx.fillRect(-9, 0, cw + 18, ch); if (!reduce) { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2; for (let i = 0; i < 9; i++) { const x = (i * 143 + R.t * 330) % (cw + 200) - 100, y = ch * (.2 + (i * 37 % 60) / 100); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 30, y - 9, x + 64, y); ctx.stroke(); } } }
     if (R.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${R.flash * .7})`; ctx.fillRect(-9, 0, cw + 18, ch); }
     if (R.sky === 'night') { const p = P(R.x, 0, 0), h = ctx.createRadialGradient(p[0], p[1] - ch * .2, cw * .2, p[0], p[1] - ch * .2, ch * .7); h.addColorStop(0, 'rgba(16,20,50,0)'); h.addColorStop(1, 'rgba(16,20,50,.5)'); ctx.fillStyle = h; ctx.fillRect(-9, 0, cw + 18, ch); }
+  }
+  // Face and bar over the rider: green, amber, then a pulsing red; purple whenever sick from the weather.
+  function health(x, y) {
+    const f = R.hp / R.full, ill = R.buff.sick || R.buff.sun || R.buff.cold, low = R.hp <= 1, hurt = R.inv > .7, w = 66, r = 13;
+    R.hpv = R.hpv == null ? f : R.hpv + (f - R.hpv) * .12;
+    const col = low ? '#f04a3a' : f < .99 ? '#ffb52e' : '#4fd07a', k = low && !reduce ? 1 + Math.sin(R.t * 10) * .09 : 1;
+    ctx.save(); ctx.translate(clamp(x, 52, cw - 52), y); ctx.scale(k, k); ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.fillStyle = '#20242e'; ctx.beginPath(); ctx.roundRect(-w / 2 + 2, -8, w + 11, 16, 8); ctx.fill();
+    ctx.fillStyle = '#565e70'; ctx.beginPath(); ctx.roundRect(-w / 2 + 5, -5, w + 5, 10, 5); ctx.fill();
+    const full = w - 9, bw = full * clamp(R.hpv, 0, 1); if (bw > 1) { ctx.fillStyle = ill ? '#a77be8' : col; ctx.beginPath(); ctx.roundRect(-w / 2 + 14, -5, bw, 10, [0, 5, 5, 0]); ctx.fill(); }
+    ctx.strokeStyle = '#20242e'; ctx.lineWidth = 2; for (let i = 1; i < R.full; i++) { const q = -w / 2 + 14 + full * i / R.full; ctx.beginPath(); ctx.moveTo(q, -5); ctx.lineTo(q, 5); ctx.stroke(); }
+    ctx.translate(-w / 2 + 2, 0); ctx.fillStyle = ill ? '#b48cf0' : low ? '#ff8f80' : f < .99 ? '#ffd15c' : '#ffe15c'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.lineWidth = 2; ctx.fillStyle = '#20242e'; const line = (...p) => { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.quadraticCurveTo(p[2], p[3], p[4], p[5]); ctx.stroke(); };
+    if (hurt) for (const e of [-5, 5]) { line(e - 2.5, -5, e, -3, e + 2.5, -1); line(e + 2.5, -5, e, -3, e - 2.5, -1); }
+    else if (ill) for (const e of [-5, 5]) line(e - 3, -3, e, 0, e + 3, -3);
+    else for (const e of [-4.5, 4.5]) { ctx.beginPath(); ctx.arc(e, -3, 1.9, 0, TAU); ctx.fill(); }
+    if (ill || hurt) { line(-5, 6, -2.5, 2, 0, 5); line(0, 5, 2.5, 8, 5, 4); } else if (low) line(-5, 7, 0, 1, 5, 7); else if (f < .99) line(-4, 5, 0, 5, 4, 5); else line(-6, 2, 0, 10, 6, 2);
+    if (low || ill) { ctx.fillStyle = '#7fd0ff'; ctx.beginPath(); ctx.arc(9, -8, 3, 0, TAU); ctx.fill(); }
+    ctx.restore();
   }
   function house(k, s, z, B) {
     const id = Math.abs(k * 7 + (s > 0 ? 3 : 0)), a = Math.max(z, -3.6), b = z + B - .25; if (b < -3.4) return;
@@ -488,11 +508,11 @@
     if (e.t === 'e') { const k = D.KINDS[e.k], q = sprite(e.k, e.x, e.z, seen(k.dw, e.z), { flash: e.f > 0, flip: k.walk && Math.cos(R.t * 1.3 + e.ph) < 0 && e.k === 'chicken', rot: k.walk || e.k === 'bot' ? Math.sin(R.t * 8 + e.ph) * .06 : 0 }); if (q && e.hp < e.max && e.max > 1.9) hpBar(q[0], q[1], Math.max(18, q[2] * .7), e.hp / e.max); }
     else if (e.t === 'over') sprite(e.k, e.x, e.z, D.OVERTAKE[e.k].dw, { rot: Math.cos(R.t * 1.1 + e.ph) * .03 });
     else if (e.t === 'hole') { const p = P(e.x, 0, e.z), w = seen(.27, e.z) * half * p[2]; ctx.fillStyle = '#2b2f3a'; ctx.beginPath(); ctx.ellipse(p[0], p[1], w, w * .34, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#7a93a8'; ctx.beginPath(); ctx.ellipse(p[0], p[1] + w * .06, w * .68, w * .2, 0, 0, TAU); ctx.fill(); }
-    else if (e.t === 'crate') { const q = sprite('crate', e.x, e.z, seen(.5, e.z), { flash: e.f > 0 }); if (q) { const im = e.c === 'coffee' || e.c === 'horn' || e.c === 'mend' ? null : A.img[D.WEAPONS[e.c].img]; if (im) ctx.drawImage(im, q[0] - q[2] * .16, q[1] - q[2] * .5, q[2] * .32, q[2] * .32 * im.naturalHeight / im.naturalWidth); else label({ coffee: 'CÀ PHÊ', horn: 'CÒI', mend: 'BĂNG KEO' }[e.c], q[0], q[1] - 8, clamp(q[2] * .3, 11, 22)); hpBar(q[0], q[1] + q[3] + 12, q[2], e.hp / e.max); } }
+    else if (e.t === 'crate') { const q = sprite('crate', e.x, e.z, seen(.5, e.z), { flash: e.f > 0 }); if (q) { const im = e.c === 'coffee' || e.c === 'horn' || e.c === 'mend' ? null : A.img[D.WEAPONS[e.c].img]; if (im) ctx.drawImage(im, q[0] - q[2] * .16, q[1] - q[2] * .5, q[2] * .32, q[2] * .32 * im.naturalHeight / im.naturalWidth); else label({ coffee: 'CÀ PHÊ', horn: 'CÒI', mend: 'NƯỚC MÍA' }[e.c], q[0], q[1] - 8, clamp(q[2] * .3, 11, 22)); hpBar(q[0], q[1] + q[3] + 12, q[2], e.hp / e.max); } }
     else if (e.t === 'debt') sprite('debt', e.x, e.z, seen(.5, e.z), { flash: e.f > 0, rot: Math.sin(R.t * 14) * .1 });
     else if (e.t === 'boss') { const q = sprite(e.k, e.x, e.z, D.BOSSES[e.k].dw * 1.35, { flash: e.f > 0, rot: Math.sin(R.t * 3) * .03 }); if (q) hpBar(q[0], q[1] - 3, q[2], e.hp / e.max); }
     else if (e.t === 'jd') { const p = P(e.x, .2, e.z), s = clamp(30 * p[2], 11, 21); ctx.font = `800 ${s}px "Baloo 2",sans-serif`; const w = ctx.measureText(e.s).width + s; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d92d20'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(p[0] - w / 2, p[1] - s * 1.1, w, s * 1.6, 5); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#d92d20'; ctx.textAlign = 'center'; ctx.fillText(e.s, p[0], p[1] + s * .05); }
-    else if (e.t === 'wall') { strip(-1.06, 1.06, e.z - .3, e.z + .5, '#ffcf33'); [-.66, 0, .66].forEach((x, i) => sprite(e.k, x, e.z, .7, { flash: e.f > 0, rot: Math.sin(R.t * 5 + i) * .025 })); if (e.f > 0) e.f -= STEP; const p = P(0, .95, e.z); label('CẦN SỨC ' + e.need, p[0], p[1], clamp(46 * p[2], 15, 34), R.pow >= e.need ? '#b8ffcb' : '#ffb3a8'); }
+    else if (e.t === 'wall') { strip(-1.06, 1.06, e.z - .3, e.z + .5, '#ffcf33'); [-.66, 0, .66].forEach((x, i) => sprite(e.k, x, e.z, .7, { flash: e.f > 0, rot: Math.sin(R.t * 5 + i) * .025 })); if (e.f > 0) e.f -= STEP; const p = P(0, .95, e.z); label('CẦN LỰC ' + e.need, p[0], p[1], clamp(46 * p[2], 15, 34), R.pow >= e.need ? '#b8ffcb' : '#ffb3a8'); }
     else if (e.t === 'gate' || e.t === 'pow') e.g.forEach((q, i) => {
       const x0 = i ? .03 : -1, x1 = i ? 1 : -.03, a = P(x0, 0, e.z), b = P(x1, 0, e.z), t = P(x0, .82, e.z), bd = q.big ? q : D.BOARDS[q.k], w = b[0] - a[0], h = a[1] - t[1], mine = e.z < 20 && (R.x < 0 ? 0 : 1) === i;
       // one color per kind of board, never good versus bad: orange = strength, navy = trade, purple = weather

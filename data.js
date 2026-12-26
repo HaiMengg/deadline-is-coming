@@ -37,10 +37,10 @@ window.DATA = {
     balloon: { w: .16, dw: .42, say: ['Gạt chân chống kìa em!', 'Bóng này chạy bằng gió!'] },
   },
   // Trade boards: every side gives something (up) and costs something (down), so the right one depends on the moment.
-  // buff = [name, seconds], time = app seconds, coins = thousands, hp = boxes on the crate meter.
+  // buff = [name, seconds], time = app seconds, coins = thousands, hp = notches on the health bar.
   BOARDS: {
-    shortcut: { i: '🚀', big: 'ĐƯỜNG TẮT', up: 'Chạy nhanh 8 giây', down: 'Móp thùng 1 ô', n: 'Hẻm nhỏ, xóc muốn rớt tim!', buff: ['speed', 8], hp: -1 },
-    mend: { i: '📦', big: 'VÁ THÙNG', up: 'Thùng lành 1 ô', down: 'Hạn bớt 0:30', n: 'Băng keo thần thánh!', hp: 1, time: -30 },
+    shortcut: { i: '🚀', big: 'ĐƯỜNG TẮT', up: 'Chạy nhanh 8 giây', down: 'Mất 1 nấc sức khỏe', n: 'Hẻm nhỏ, xóc muốn rớt tim!', buff: ['speed', 8], hp: -1 },
+    mend: { i: '🥤', big: 'NGHỈ UỐNG NƯỚC', up: 'Khỏe lại 1 nấc', down: 'Hạn bớt 0:30', n: 'Nước mía giải cứu thế giới!', hp: 1, time: -30 },
     fast: { i: '⚡', big: 'TĂNG LỰC', up: 'Ném nhanh 10 giây', down: 'Tốn 3.000đ', n: 'Tay nhanh hơn não!', buff: ['fast', 10], coins: -3 },
     triple: { i: '🩴', big: 'MƯỢN DÉP', up: 'Ném 3 hướng 10 giây', down: 'Hạn bớt 0:20', n: 'Hàng xóm cho mượn cả đôi!', buff: ['triple', 10], time: -20 },
     helmet: { i: '⛑️', big: 'MUA MŨ', up: 'Đỡ giúp 1 cú va', down: 'Tốn 4.000đ', n: 'Đội mũ vào, an toàn là bạn!', shield: 1, coins: -4 },
@@ -55,10 +55,10 @@ window.DATA = {
   BUFFS: { fast: ['Ném nhanh', 1], triple: ['Ném 3 hướng', 1], speed: ['Chạy nhanh', 1], jam: ['Chạy chậm', 0], sick: ['Cảm lạnh', 0], sun: ['Say nắng', 0], cold: ['Lạnh cóng', 0] },
   // Power boards: both sides share a color, the player has to do the sums.
   POWER: {
-    add: k => ({ add: k, i: ['🍬', '🍌', '🍞', '🥟', '🍜', '🍗', '🍲', '🍱'][k - 1], big: `+${k} SỨC`, e: ['', 'Viên kẹo', 'Trái chuối', 'Ổ bánh mì', 'Bánh bao', 'Tô phở', 'Đùi gà', 'Nồi lẩu', 'Cơm mẹ nấu'][k], n: 'No bụng, ném khỏe!' }),
-    mul: { mul: 2, i: '🥤', big: 'SỨC x2', e: 'Lon tăng lực', n: 'Uống xong thấy cả tương lai!' },
+    add: k => ({ add: k, i: ['🍬', '🍌', '🍞', '🥟', '🍜', '🍗', '🍲', '🍱'][k - 1], big: `+${k} LỰC`, e: ['', 'Viên kẹo', 'Trái chuối', 'Ổ bánh mì', 'Bánh bao', 'Tô phở', 'Đùi gà', 'Nồi lẩu', 'Cơm mẹ nấu'][k], n: 'No bụng, ném khỏe!' }),
+    mul: { mul: 2, i: '💪', big: 'LỰC x2', e: 'Lon tăng lực', n: 'Uống xong thấy cả tương lai!' },
     next: { next: 1, i: '☕', big: 'BẢNG SAU x2', e: 'Bảng cam kế tính 2 lần', n: 'Cà phê ngấm từ từ...' },
-    cash: { cash: 8, i: '💵', big: '+8k TIỀN', e: 'Không tăng sức', n: 'Có tiền, nhưng tay vẫn yếu.' },
+    cash: { cash: 8, i: '💵', big: '+8k TIỀN', e: 'Không tăng lực', n: 'Có tiền, nhưng tay vẫn yếu.' },
   },
   WALLS: {
     buffalo: { n: 'Đàn trâu', win: 'Bòoo. Đường này của tụi tui.', bye: 'Đàn trâu về ruộng hết!' },
@@ -82,8 +82,8 @@ window.DATA = {
     bossRoller: { n: 'Xe Lu Thi Công', hp: 42, dw: 1.0, shots: ['Ổ gà', 'Ổ voi', 'Bụi', 'Đá dăm', 'Đào tiếp'], say: 'Cuối năm rồi, đào đường thôi!', bye: 'Hết ngân sách, rút!' },
   },
   UP: {
-    box: { n: 'Thùng giữ nhiệt xịn', d: 'Chịu thêm 1 cú va', price: [70, 140], max: 2 },
-    dmg: { n: 'Tập gym', d: 'Xuất phát thêm 1 sức', price: [80, 160], max: 2 },
+    box: { n: 'Vitamin tổng hợp', d: 'Thêm 1 nấc sức khỏe', price: [70, 140], max: 2 },
+    dmg: { n: 'Tập gym', d: 'Xuất phát thêm 1 lực ném', price: [80, 160], max: 2 },
     rate: { n: 'Tay nhanh hơn não', d: 'Ném nhanh hơn 15%', price: [40, 80, 130, 190], max: 4 },
   },
   MAIL: [
