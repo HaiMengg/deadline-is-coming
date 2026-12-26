@@ -171,7 +171,7 @@
   }
 
   function newRide(o, p) {
-    R = { o, ...p, dist: 0, scroll: 0, t: 0, x: 0, tx: 0, shield: save.up.hat, buff: {}, pow: 2 + save.up.box, path: [], fuel: o.low ? o.len * .66 / TANK : 1, sky: o.weather, flash: 0, wear: '', cough: 0, extra: 0, dx: 0, ents: [], fx: [], bubbles: [], coins: 0, slow: 0, inv: 0, shake: 0, boss: null, end: null, state: 'ride', bend: 0, overAt: 0, hits: 0 };
+    R = { o, ...p, dist: 0, scroll: 0, t: 0, x: 0, tx: 0, shield: save.up.hat, buff: {}, pow: 2 + save.up.box, path: [], fuel: o.low ? o.len * .66 / TANK : 1, sky: o.weather, flash: 0, wear: '', cough: 0, extra: 0, dx: 0, ents: [], fx: [], bubbles: [], coins: 0, slow: 0, inv: 0, shake: 0, boss: null, end: null, state: 'ride', bend: 0, pan: 0, sway: 0, overAt: 0, hits: 0 };
   }
   function idle() { newRide(makeLevel(sel), { ev: [], pz: null }); R.state = 'home'; } // the bike cruising behind the home screen
   function startRide(o) {
@@ -270,11 +270,12 @@
     if (!R.fuel && (R.cough -= dt) <= 0) { R.cough = 3.6; say({ x: R.x, z: 0, h: .695 }, pick(Math.random, ['Dắt bộ cho khỏe chân!', 'Biết vậy đổ xăng...', 'Xe ơi, cố lên xe!']), 1.6); }
     const px = R.x; R.x += (R.tx - R.x) * Math.min(1, dt * 16);
     const vx = (R.x - px) / dt;
-    R.dx += (clamp(vx * .09, -.22, .22) - R.dx) * Math.min(1, dt * 10);
+    R.dx += (clamp(vx * .09, -.2, .2) - R.dx) * Math.min(1, dt * 8);
+    R.sway += dt * (1.2 + 3 * Math.min(1.3, sp / V)); // slow sway on the suspension, calmer when stopped
     // road bends as a turn comes up
     const pos = R.dist / o.len, nt = o.route.turns.find(q => q.at * o.len > R.dist - 4);
     const dTurn = nt ? nt.at * o.len - R.dist : 1e9;
-    R.bend += ((dTurn < 30 && !held ? nt.dir : 0) - R.bend) * Math.min(1, dt * 1.6);
+    R.pan += R.bend * 72 * dt; R.bend += ((dTurn < 30 && !held ? nt.dir : 0) - R.bend) * Math.min(1, dt * 1.6);
     // corners push the rider outward; never while a board is close enough to be choosing
     if (Math.abs(R.bend) > .25 && !held && !R.ents.some(e => (e.t === 'gate' || e.t === 'pow' || e.t === 'end') && e.z > 0 && e.z < 26)) { const d = -R.bend * dt * .2; R.tx = clamp(R.tx + d, -.86, .86); if (drag) drag.t += d; }
     R.next = nt ? { dir: nt.dir, d: Math.max(0, dTurn) } : null;
@@ -436,7 +437,7 @@
   function sprite(name, x, z, w, o = {}) {
     const im = A.img[name]; if (!im.complete || !im.naturalWidth) return; const p = P(x, o.y || 0, z), W = w * half * p[2], H = W * im.naturalHeight / im.naturalWidth;
     if (o.shadow !== 0) { ctx.fillStyle = 'rgba(20,24,34,.22)'; ctx.beginPath(); ctx.ellipse(p[0], p[1], W * .46, W * .1, 0, 0, TAU); ctx.fill(); }
-    ctx.save(); ctx.translate(p[0], p[1]); if (o.rot) { ctx.translate(0, -H * (o.piv || 0)); ctx.rotate(o.rot); ctx.translate(0, H * (o.piv || 0)); } if (o.alpha != null) ctx.globalAlpha = o.alpha; if (o.flip) ctx.scale(-1, 1);
+    ctx.save(); ctx.translate(p[0], p[1]); if (o.rot) { ctx.translate(0, -H * (o.piv || 0)); ctx.rotate(o.rot); ctx.translate(0, H * (o.piv || 0)); } if (o.alpha != null) ctx.globalAlpha = o.alpha; if (o.flip) ctx.scale(-1, 1); if (o.sq) ctx.scale(1 - o.sq * .5, 1 + o.sq);
     if (o.flash) ctx.filter = 'brightness(1.6)';
     ctx.drawImage(im, -W / 2, -H, W, H); ctx.restore(); return [p[0], p[1] - H, W, H];
   }
@@ -455,7 +456,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (R.shake > 0) ctx.translate(Math.sin(R.t * 90) * 5 * R.shake, 0);
     hy = R.state === 'home' ? ch * .31 : Math.max(ch * .31, 250); py = ch * (R.state === 'home' ? .64 : .8); half = Math.min(cw * .43, ch * .27);
     const sky = SKY[R.sky], g = ctx.createLinearGradient(0, 0, 0, hy); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); ctx.fillStyle = g; ctx.fillRect(-9, 0, cw + 18, hy + 2);
-    R.pan = (R.pan || 0) + R.bend * 1.2; ctx.fillStyle = sky[2]; ctx.globalAlpha = .75;
+    ctx.fillStyle = sky[2]; ctx.globalAlpha = .75;
     for (let i = -1; i < 12; i++) { const w = cw / 8, x = ((i * w - R.pan) % (cw + w * 2) + cw + w * 2) % (cw + w * 2) - w, h = 24 + (i * 37 % 5 + 2) * 9; ctx.fillRect(x, hy - h, w * .8, h); } ctx.globalAlpha = 1;
     ctx.fillStyle = '#c9bda8'; ctx.fillRect(-9, hy, cw + 18, ch - hy);
     // ground in slices so the bend curves smoothly
@@ -469,7 +470,7 @@
     // zebra crossings and potholes lie flat on the road: painted first, so they never cover the rider
     for (const e of R.ents) if (e.t === 'light' && e.z > -3.6) { ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); for (let x = -.94; x < .9; x += .27) strip(x, x + .15, e.z + .5, e.z + 1.7, '#eef0f4'); strip(-1, 1, e.z, e.z + .16, '#eef0f4'); ctx.globalAlpha = 1; }
     for (const e of R.ents) if (e.z > -3.6) list.push({ z: e.t === 'hole' ? 99 : e.z, f: () => { ctx.save(); ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); ent(e); ctx.restore(); } });
-    list.push({ z: 0, f: () => { if (R.inv > 0 && R.state === 'ride' && Math.floor(R.t * 14) % 2) return; const q = sprite('hero' + R.wear, R.x, 0, .35, { rot: R.dx + (reduce ? 0 : Math.sin(R.t * 22) * .008), y: reduce ? 0 : Math.abs(Math.sin(R.t * 17)) * .012 }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } } });
+    list.push({ z: 0, f: () => { const q = sprite('hero' + R.wear, R.x, 0, .35, { rot: R.dx + (reduce ? 0 : Math.sin(R.sway) * .012), sq: reduce ? 0 : Math.sin(R.sway * 2) * .012, alpha: R.inv > 0 && R.state === 'ride' ? .7 + .3 * Math.cos(R.inv * 20) : 1 }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } } });
     for (const f of R.fx) if (f.burst) list.push({ z: f.z - .1, f: () => burst(f) });
     for (const f of R.fx) if (f.img) list.push({ z: f.z, f: () => sprite(f.img, f.x, f.z, f.dw || .36, { rot: f.soft ? 0 : f.fly * f.a * 7, piv: .5, y: Math.sin(Math.min(1, f.a) * Math.PI) * (f.soft ? .18 : .7), alpha: 1 - Math.max(0, f.a - .7) * 2.4, shadow: 0 }) });
     tops = []; list.sort((a, b) => b.z - a.z).forEach(q => { if (q.z > -3.6) q.f(); }); tops.forEach(f => f());
@@ -569,10 +570,15 @@
   cv.addEventListener('pointermove', e => { if (drag && R) R.tx = clamp(drag.t + (e.clientX - drag.x) / half * 1.35, -.86, .86); });
   ['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, () => { drag = null; }));
   addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; if (e.key === 'Escape') openPhone(); }); addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
-  let last = 0, acc = 0;
+  let last = 0;
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; if (!R) return;
-    acc += dt; while (acc >= STEP) { acc -= STEP; if (R.state === 'ride') { const d = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0); if (d) R.tx = clamp(R.tx + d * STEP * 2.3, -.86, .86); update(STEP); } else if (R.state === 'home') { R.t += STEP; R.scroll += V * .6 * STEP; } }
+// split the real frame time evenly: every frame moves exactly as far as the time it stays on screen
+    const n = Math.ceil(dt / STEP - .05), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      if (R.state === 'ride') { const d = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0); if (d) R.tx = clamp(R.tx + d * h * 2.3, -.86, .86); update(h); }
+      else if (R.state === 'home') { R.t += h; R.scroll += V * .6 * h; R.sway += h * 3; }
+    }
     draw();
   }
   home();
