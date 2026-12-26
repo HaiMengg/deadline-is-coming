@@ -91,6 +91,11 @@
       let who, set; do { who = shuffle([...o.crew]); set = who.slice(0, 3).map(id => pick(r, Object.keys(J).filter(k => J[k].ok[0] === id))); } while (new Set(set.map(k => J[k].img)).size < 3 || new Set(set.map(k => J[k].how)).size < 2 || J[set[0]].ok.includes(who[1]) || J[set[2 - 1]].ok.includes(who[0]));
       o.jobs = [set[0], set[2], set[1]]; o.locks = [who[1], who[0]]; // first red road, shared road, second red road; each alley needs the person of the other red road
       o.map = makeMap(r); follow(o, []);
+    } else if (o.crew && o.low) { // everyone helps once: the pump and the last job want the same person, and so do both side routes
+      let who, set; const own = id => pick(r, Object.keys(J).filter(k => J[k].ok[0] === id));
+      do { who = shuffle(o.crew.filter(id => id !== 'tank')); set = [own(who[0]), own(who[1]), own('tank')]; }
+      while (new Set(set.map(k => J[k].img)).size < 3 || new Set(set.map(k => J[k].how)).size < 2 || J[set[0]].twist || set.slice(1).some(k => J[k].ok.includes(who[2])));
+      o.jobs = set; o.locks = [who[2], who[2]]; o.ways = r() < .5 ? ['up', 'down'] : ['down', 'up'];
     } else if (o.crew) {
       const strong = k => J[k].ok[0] === 'gym', tempt = k => !strong(k) && J[k].ok.includes('gym'), how = i => J[set[i]].how; let set;
       const alone = !o.two && o.stops.job.length === o.jobN; // every stop is a single job
@@ -135,8 +140,8 @@
   const rest = id => !away(id) ? '' : R.used[id] === Infinity ? R.gone[id] ? 'đã giúp xong' : 'đang giúp' : `nghỉ ${Math.ceil(R.used[id] - R.t)} phút`;
   function crewCard(o, off = () => '', did = []) { // the jobs on the way, in order, and who can help
     const face = (id, k) => `<i style="background-image:url(&quot;${A.url(A.src[k + id]).replace(/'/g, '%27')}&quot;)"></i>`;
-    return `<div class="crew"><small>Việc trên đường</small><ol${o.jobs.length > 3 ? ' class="four"' : ''}>${o.jobs.map((k, i) => `<li class="${did.includes(k) ? 'off' : ''}">${face(D.JOBS[k].img, '')}<b>${D.JOBS[k].n}</b>${o.two && i > 1 ? '<em>cùng lúc</em>' : ''}${o.map ? `<em style="background:${i === 1 ? '#dfe3ea' : '#ffc9c2'}">${['đường đỏ 1', 'đường chung', 'đường đỏ 2'][i]}</em>` : ''}</li>`).join('')}</ol>${o.map ? `<p class="ways">Cổng <b>hẻm tím 1</b>: ${D.LOCKS[o.locks[0]].n}. Cổng <b>hẻm tím 2</b>: ${D.LOCKS[o.locks[1]].n}.</p>` : ''}${!o.ways ? '' : `<p class="ways">Đường tránh: ${o.ways.map((w, i) => `<b>${D.WAYS[w].n.toLowerCase()}</b> trước ${i ? 'hai việc cuối' : 'việc thứ hai'} (${D.LOCKS[o.locks[i]].n})`).join(', ')}. Nhờ đúng người mở cổng là né được việc, thêm ${D.WAY.bonus} phút.</p>`}
-      <small>${o.once ? 'Người giúp, mỗi người chỉ một lần' : `Người giúp, làm xong thì nghỉ ${D.JOB.rest} phút`}</small><ul class="four">${o.crew.map(id => `<li class="${off(id) ? 'off' : ''}">${face(id, 'c_')}<b>${D.CREW[id].n}</b><span>${off(id) || D.CREW[id].skill}</span></li>`).join('')}</ul></div>`;
+    return `<div class="crew"><small>Việc trên đường</small><ol${o.jobs.length > 3 ? ' class="four"' : ''}>${o.jobs.map((k, i) => `<li class="${did.includes(k) ? 'off' : ''}">${face(D.JOBS[k].img, '')}<b>${D.JOBS[k].n}</b>${o.two && i > 1 ? '<em>cùng lúc</em>' : ''}${o.map ? `<em style="background:${i === 1 ? '#dfe3ea' : '#ffc9c2'}">${['đường đỏ 1', 'đường chung', 'đường đỏ 2'][i]}</em>` : ''}</li>`).join('')}</ol>${o.map ? `<p class="ways">Cổng <b>hẻm tím 1</b>: ${D.LOCKS[o.locks[0]].n}. Cổng <b>hẻm tím 2</b>: ${D.LOCKS[o.locks[1]].n}.</p>` : ''}${!o.ways ? '' : `<p class="ways">Đường tránh: ${o.ways.map((w, i) => `<b>${D.WAYS[w].n.toLowerCase()}</b> trước ${!i ? 'việc thứ hai' : o.two ? 'hai việc cuối' : 'việc thứ ba'} (${D.LOCKS[o.locks[i]].n})`).join(', ')}. Nhờ đúng người mở cổng là né được việc, thêm ${D.WAY.bonus} phút.</p>`}
+      ${o.low ? `<p class="ways"><b>Xăng</b> không đủ tới nơi. Giữa đường có cây xăng, mà hư máy bơm.</p>` : ''}<small>${o.once ? 'Người giúp, mỗi người chỉ một lần' : `Người giúp, làm xong thì nghỉ ${D.JOB.rest} phút`}</small><ul class="four">${o.crew.map(id => `<li class="${off(id) ? 'off' : ''}">${face(id, 'c_')}<b>${D.CREW[id].n}</b><span>${off(id) || D.CREW[id].skill}</span></li>`).join('')}</ul></div>`;
   }
   function phone(n) { // the delivery app: only this level's order
     R = null; roll = Math.random(); show('phone'); hideSheet(); sel = Math.min(n || sel || save.level, save.level, LAST);
@@ -233,10 +238,10 @@
   function plan(o) {
     if (o.map) return { ev: [...stretch(o, 0, 0), { s: COMMON[0], t: 'junc', i: 0 }], r: rng('ride' + roll), pz: { jobs: o.jobs, g: [], best: [], need: 0 }, picks: [] };
     const r = rng(o.id + 'plan'), ev = [], L = o.len, pz = o.crew ? { jobs: o.jobs, g: [], best: [], need: 0 } : puzzle(o), st = o.stops || {}, mid = (st.gate || .43) * L;
-    const spots = o.crew ? [...st.job.map(s => [s, 'job']), o.gate && [st.gate, 'gate'], o.crate && [st.crate, 'crate']] : [[.13, 'pow'], [.28, 'pow'], o.gate && [.43, 'gate'], [.58, 'pow'], o.crate && [.665, 'crate'], [.75, 'wall']];
+    const spots = o.crew ? [...st.job.map(s => [s, 'job']), o.gate && [st.gate, 'gate'], o.crate && [st.crate, 'crate'], st.pump && [st.pump, 'pump']] : [[.13, 'pow'], [.28, 'pow'], o.gate && [.43, 'gate'], [.58, 'pow'], o.crate && [.665, 'crate'], [.75, 'wall']];
     const fixed = spots.filter(Boolean).map(f => ({ s: f[0] * L, t: f[1] })).concat(o.lights.flatMap(p => [{ s: p, t: 'pad', x: r() < .5 ? 0 : 1 }, { s: p + 34, t: 'light' }])).sort((a, b) => a.s - b.s);
     // keep a clear stretch around boards so there is time to choose a side, then dodge
-    const CLEAR = { job: [D.JOB.see, o.ways ? 20 : 8], gate: [12, 15], pow: [12, 15], crate: [9, 10], wall: [13, 14], pad: [9, 34], light: [0, 8] }, free = x => { for (const f of fixed) if (x > f.s - CLEAR[f.t][0] && x < f.s + CLEAR[f.t][1]) return f.s + CLEAR[f.t][1]; return x; };
+    const CLEAR = { pump: [12, 6], job: [D.JOB.see, o.ways ? 20 : 8], gate: [12, 15], pow: [12, 15], crate: [9, 10], wall: [13, 14], pad: [9, 34], light: [0, 8] }, free = x => { for (const f of fixed) if (x > f.s - CLEAR[f.t][0] && x < f.s + CLEAR[f.t][1]) return f.s + CLEAR[f.t][1]; return x; };
     let nth = 0; fixed.forEach(f => ev.push({ s: f.s, t: f.t, x: f.x, wx: f.t === 'gate' && o.wx, low: f.t === 'gate' && o.low, g: f.t === 'pow' ? pz.g[nth++] : null }));
     ev.filter(e => e.t === 'job').forEach((e, i, all) => { e.k = i < all.length - 1 ? [o.jobs[i]] : o.jobs.slice(i); if (i && o.ways) { e.way = o.ways[i - 1]; e.lock = o.locks[i - 1]; } });
     if (o.ways) ev.filter(e => e.way).forEach(e => ev.push({ s: e.s + D.SLOT.row.after, t: 'row' })); // the normal road has one more thing on it, seen from afar
@@ -252,14 +257,14 @@
       s += o.gap + r() * 4;
     }
     if (o.boss) ev.push({ s: L * .84, t: 'boss' });
-    if (o.debt) ev.push({ s: mid + FAR + 4, t: 'debt' }); // shows up only after the middle board is behind
+    if (o.debt) ev.push({ s: st.debt ? st.debt * L : mid + FAR + 4, t: 'debt' }); // shows up only after the middle board is behind
     if (o.over) for (let p = L * (.08 + r() * .06); p < L * .9; p += V * (9 + r() * 6)) if (!fixed.some(f => f.t !== 'crate' && f.t !== 'light' && f.s > p + 8 && f.s < p + 30)) ev.push({ s: p, t: 'over', k: pick(r, Object.keys(D.OVERTAKE)), aim: r() < .7, x: r() * 1.4 - .7 });
     ev.sort((a, b) => a.s - b.s);
     return { ev, r, pz };
   }
 
   function newRide(o, p) {
-    R = { o: { ...o }, ...p, gone: {}, nar: 0, kick: 0, road: null, dist: 0, scroll: 0, t: 0, x: 0, tx: 0, shield: save.up.hat, buff: {}, pow: HP(o) + save.up.box, used: {}, span: {}, did: [], right: 0, stuck: 0, path: [], fuel: o.low ? o.len * .66 / TANK : 1, sky: o.weather, flash: 0, wear: '', cough: 0, extra: 0, dx: 0, ents: [], fx: [], bubbles: [], coins: 0, slow: 0, inv: 0, shake: 0, boss: null, end: null, state: 'ride', bend: 0, overAt: 0, hits: 0 };
+    R = { o: { ...o }, ...p, gone: {}, nar: 0, kick: 0, road: null, dist: 0, scroll: 0, t: 0, x: 0, tx: 0, shield: save.up.hat, buff: {}, pow: HP(o) + save.up.box, used: {}, span: {}, did: [], right: 0, stuck: 0, path: [], fuel: o.low ? o.len * o.low / TANK : 1, sky: o.weather, flash: 0, wear: '', cough: 0, extra: 0, dx: 0, ents: [], fx: [], bubbles: [], coins: 0, slow: 0, inv: 0, shake: 0, boss: null, end: null, state: 'ride', bend: 0, overAt: 0, hits: 0 };
   }
   function idle() { newRide(makeLevel(sel), { ev: [], pz: null }); R.state = 'home'; } // the bike cruising behind the home screen
   function startRide(o) {
@@ -316,7 +321,7 @@
   function waiting() { // the job that gets the next person: the nearest, and of two side by side the one the rider faces
     const junc = R.ents.find(e => e.t === 'junc' && !e.past && !e.open && !e.id && e.z < D.JOB.see), free = jobs().filter(e => !e.id);
     if (junc && junc.roads[laneOf()].type === 'alley' && !free.some(e => e.z < junc.z)) return junc;
-    const gate = free.length && R.ents.find(e => e.t === 'fork' && !e.past && !e.open && !e.id && faces(e)); if (gate) return gate; // at the edge of the road: the gate of the side route
+    const gate = R.ents.find(e => e.t === 'fork' && !e.past && !e.open && !e.id && faces(e) && (e.k === 'fuel' ? e.z < D.JOB.see : free.length)); if (gate) return gate; // at the edge of the road: the gate of the side route
     return free.length > 1 ? free.find(e => e.side === (R.x < 0 ? -1 : 1)) || free[0] : free[0];
   }
   // The opening in an obstacle: where it is right now, and what happens when the rider gets there without help.
@@ -338,7 +343,7 @@
     const e = waiting(), h = D.CREW[id], busy = R.ents.find(q => (q.t === 'fork' || q.t === 'junc') && q.id && !q.told) || jobs().find(q => q.id && !(q.told && R.t - q.told > .7));
     if (!e) { hint(`Chưa có việc cho ${h.n}. Để dành nha!`, 1.6); return beep(260, .08, 'triangle', .04); }
     if (busy) { hint(`Từng người thôi! Đợi ${D.CREW[busy.id].n} tới nơi đã.`, 1.4); return beep(260, .08, 'triangle', .04); }
-    R.used[id] = Infinity; e.id = id; e.sent = R.t; e.from = R.x; hudAt = 0; beep(520, .16, 'triangle', .06, 1000); hint(e.t === 'fork' || e.t === 'junc' ? `${h.n} chạy tới mở cổng!` : waiting() ? `${h.n} chạy tới liền! Còn một việc nữa.` : `${h.n} chạy tới liền!`, 1.6);
+    const pump = e.k === 'fuel'; R.used[id] = Infinity; e.id = id; e.sent = R.t; e.from = R.x; hudAt = 0; beep(520, .16, 'triangle', .06, 1000); hint(e.t === 'fork' || e.t === 'junc' ? pump ? `${h.n} chạy tới cây xăng!` : `${h.n} chạy tới mở cổng!` : waiting() ? `${h.n} chạy tới liền! Còn một việc nữa.` : `${h.n} chạy tới liền!`, 1.6);
   }
   const spread = e => slotted(e) && howOf(e) !== 'gap' ? around(e, wide1(e)) : D.JOBS[e.k].xs ? D.JOBS[e.k].xs.map(x => e.x + x) : e.side ? [-.24, .24].map(x => e.x + x) : [-.66, 0, .66]; // where the drawings of one job stand
   const wide1 = e => D.JOBS[e.k].dw || (e.side ? .44 : .62);
@@ -386,12 +391,13 @@
     if (e.k === 'down') { const s = R.r() < .5 ? -1 : 1; R.ents.push({ t: 'hole', way: 1, x: -s * .45, z: 11, born: -9 }, { t: 'e', way: 1, k: 'cart', x: s * .4, x0: s * .4, z: 20, req: R.pow + 3, ph: 0, born: -9 }); }
   }
   function openGate(e) { // someone was sent to the gate: the right person opens it, anyone else is soon back
-    if (!e.id || ran(e) < 1) return; const L = D.LOCKS[e.lock], id = e.id;
+    if (!e.id || ran(e) < 1) return; const L = e.k === 'fuel' ? D.PUMP : D.LOCKS[e.lock], id = e.id;
     if (!e.told) { e.told = R.t; R.bubbles = []; const at = { x: e.x, get z() { return Math.max(.7, e.z - .9); }, h: .72 }; say(at, L.say[id], 2.4); if (id !== e.lock) { hint('Hình như sai người rồi...', 2); beep(260, .3, 'triangle', .06, 120); } }
     if (R.t - e.told < .6) return;
     const ok = id === e.lock; if (ok) spend(id, D.WAY.rest); else { R.span[id] = D.WAY.again; R.used[id] = R.t + D.WAY.again; } e.id = null; e.told = 0; hudAt = 0;
     R.fx.push({ img: 'c_' + id, x: e.x, z: Math.max(.7, e.z - .9), fly: e.x < 0 ? 1 : -1, soft: 1, a: 0, y: 0, dw: .4 });
-    if (ok) { e.open = 1; hint(e.t === 'junc' ? 'Cổng hẻm mở rồi! Lái vô hướng đó đi.' :`Mở được rồi! Lái sát mép ${e.side > 0 ? 'phải' : 'trái'} để ${e.k === 'up' ? 'lên cầu' : 'xuống hầm'}.`, 3); beep(523, .12, 'triangle', .06); setTimeout(() => beep(784, .2, 'triangle', .06), 110); }
+    if (ok && e.k === 'fuel') { e.open = 1; R.fuel = 1; pop('Đầy bình!', R.x, 0, '#b8ffcb', .95); hint('Sửa xong máy bơm, đổ đầy bình!', 2.4); beep(523, .12, 'triangle', .06); setTimeout(() => beep(784, .2, 'triangle', .06), 110); }
+    else if (ok) { e.open = 1; hint(e.t === 'junc' ? 'Cổng hẻm mở rồi! Lái vô hướng đó đi.' :`Mở được rồi! Lái sát mép ${e.side > 0 ? 'phải' : 'trái'} để ${e.k === 'up' ? 'lên cầu' : 'xuống hầm'}.`, 3); beep(523, .12, 'triangle', .06); setTimeout(() => beep(784, .2, 'triangle', .06), 110); }
   }
   // ---------- ride: junctions on a map level ----------
   const laneOf = () => R.x < -.33 ? 0 : R.x > .33 ? 2 : 1;
@@ -434,6 +440,7 @@
       if (R.r() < .5) g.reverse(); hint(v.low ? 'Kim xăng sắp chạm đáy. Tính sao đây?' : 'Được cái này, mất cái kia. Chọn một bên!', 2.8); R.ents.push({ t: 'gate', z, g: g.map(k => ({ k })), x: 0 });
     }
     else if (v.t === 'crate') { const c = pick(R.r, ['coffee', 'mend', 'helmet']); R.ents.push({ t: 'crate', x: R.r() < .5 ? -.55 : .55, z, c }); }
+    else if (v.t === 'pump') { const side = R.r() < .5 ? -1 : 1; R.ents.push({ t: 'fork', k: 'fuel', lock: 'tank', side, x: side * .5, z, s0: v.s }); hint(`Cây xăng kìa, mà hư máy bơm!<br>Muốn đổ thì lái sát mép ${side > 0 ? 'phải' : 'trái'} rồi giao người sửa.`, 4.5); beep(330, .2, 'triangle', .05, 440); }
     else if (v.t === 'row') R.ents.push({ t: 'row', x: 0, z, ph: Math.random() * 6.3 });
     else if (v.t === 'junc') { const roads = R.o.map.parts[v.i].roads, a = roads.findIndex(q => q.type === 'alley'); R.ents.push({ t: 'junc', i: v.i, z, s: v.s, roads, lock: R.o.locks[v.i], x: (a - 1) * .66 }); if (!R.ents.some(e => e.t === 'job' && !e.dead)) hint('Sắp tới ngã ba! Coi bản đồ rồi chọn hướng.', 3.5); beep(440, .2, 'triangle', .05, 660); }
     else if (v.t === 'pad') R.ents.push({ t: 'pad', x: 0, fast: v.x, z }); // fast = the side with x2
@@ -483,7 +490,7 @@
     R.ev = R.ev.filter(e => {
       if (e.t === 'over' || e.t === 'wx') { if (e.s > R.dist) return true; if (e.t === 'over' && (R.way || jobs().length || ahead() > 1)) return e.s > R.dist - 12; spawn(e); return false; }
       const own = e.t === 'horde' ? D.KINDS.bot.v : e.t === 'e' ? D.KINDS[e.k].v : 0, z = (e.s - R.dist) * (1 - own / KV);
-      if (e.t === 'job' && z > D.JOB.see) return true;
+      if ((e.t === 'job' || e.t === 'pump') && z > D.JOB.see) return true;
       if (held || z > FAR || (solid[e.t] && z > (e.t === 'wall' ? 24 : 14) && ahead() > 1)) return true;
       spawn(e, z); return false;
     });
@@ -538,7 +545,7 @@
       }
       else if (e.t === 'row') { e.z -= R.sp * dt; if (e.z < .3 && !e.tried && !R.way) { slip(e); if (R.state !== 'ride') return; } }
       else if (e.t === 'junc') { e.z -= R.sp * dt; if (!e.past) openGate(e); if (e.z < .1 && !e.past) { if (e.id) { R.used[e.id] = 0; e.id = null; } choose(e); } }
-      else if (e.t === 'fork') { e.z -= R.sp * dt; if (!e.past) openGate(e); if (e.z < .1 && !e.past) { e.past = 1; if (e.id) { R.used[e.id] = 0; e.id = null; } if (faces(e)) { if (e.open) takeWay(e); else hint('Cổng còn khóa, đành chạy đường dưới!', 2); } } if (e.k === 'up' && R.dist < e.s0 + D.WAY.len + 3) continue; }
+      else if (e.t === 'fork') { e.z -= R.sp * dt; if (!e.past) openGate(e); if (e.z < .1 && !e.past) { e.past = 1; if (e.id) { R.used[e.id] = 0; e.id = null; } if (faces(e) && e.k !== 'fuel') { if (e.open) takeWay(e); else hint('Cổng còn khóa, đành chạy đường dưới!', 2); } } if (e.k === 'up' && R.dist < e.s0 + D.WAY.len + 3) continue; }
       else if (e.t === 'wall') { e.z -= R.sp * dt; if (e.z < 1.1) breakWall(e); }
       else if (e.t === 'crate') { e.z -= R.sp * dt; if (near(e, .24, .5)) openCrate(e); }
       else if (e.t === 'end') e.z = R.o.len - R.dist;
@@ -755,6 +762,10 @@
       if (shut && !e.id) { const z = clamp(40 * a[2], 15, 21), p = P((x0 + x1) / 2, .5, e.z), t = (on ? '▶ ' : '') + D.LOCKS[e.lock].n; ctx.font = `800 ${z}px "Baloo 2",sans-serif`; const m = wide(t, z) / 2 + 10; tops.push(() => label(t, clamp(p[0], m, cw - m), p[1], z, on ? '#ffe08a' : '#fff')); }
     });
   }
+  function pump(e) { // the petrol station at the edge of the road
+    const s = e.side, on = waiting() === e; if (e.z < -3) return; strip(s > 0 ? .98 : -1.5, s > 0 ? 1.5 : -.98, Math.max(-3.6, e.z - 1.2), e.z + 1.4, on ? '#ffcf33' : '#b9c0cc'); sprite('pump', s * 1.24, e.z, seen(.42, e.z), { rot: e.open || reduce ? 0 : Math.sin(R.t * 20) * .02 });
+    if (e.past || e.id) return; const p = P(s * 1.1, .95, e.z), z = clamp(44 * p[2], 16, 23), t = e.open ? 'Đầy bình!' : `${on ? '▶ ' : ''}${D.PUMP.n}`; ctx.font = `800 ${z}px "Baloo 2",sans-serif`; const h = wide(t, z) / 2 + 10; tops.push(() => label(t, clamp(p[0], h, cw - h), p[1], z, e.open ? '#8dffb0' : on ? '#ffe08a' : '#fff'));
+  }
   function fork(e) { // the entrance at the edge of the road, and for an overpass the whole deck
     const w = D.WAYS[e.k], hot = !e.past && e.open && faces(e), s = e.side, box = (x0, x1, y0, y1, z, c) => quad(P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z), c);
     if (e.k === 'down') {
@@ -822,7 +833,7 @@
     else if (e.t === 'debt') sprite('debt', e.x, e.z, seen(.5, e.z), { flash: e.f > 0, rot: Math.sin(R.t * 14) * .1 });
     else if (e.t === 'boss') { const q = sprite(e.k, e.x, e.z, D.BOSSES[e.k].dw * 1.35, { flash: e.f > 0, rot: Math.sin(R.t * 3) * .03 }); if (q) hpBar(q[0], q[1] - 3, q[2], e.hp / e.max); }
     else if (e.t === 'jd') { const p = P(e.x, .2, e.z), s = clamp(30 * p[2], 11, 21); ctx.font = `800 ${s}px "Baloo 2",sans-serif`; const w = ctx.measureText(e.s).width + s; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d92d20'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(p[0] - w / 2, p[1] - s * 1.1, w, s * 1.6, 5); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#d92d20'; ctx.textAlign = 'center'; ctx.fillText(e.s, p[0], p[1] + s * .05); }
-    else if (e.t === 'fork') fork(e);
+    else if (e.t === 'fork') e.k === 'fuel' ? pump(e) : fork(e);
     else if (e.t === 'junc') junction(e);
     else if (e.t === 'row') {
       const S = D.SLOT.row, c = slotX(e); if (!e.tried) strip(c - S.half, c + S.half, e.z - .5, e.z + .6, '#3fdc6a'); around(e, S.dw).forEach((x, i) => sprite(S.img, x, e.z, S.dw, { rot: Math.sin(R.t * 8 + i) * .06 }));

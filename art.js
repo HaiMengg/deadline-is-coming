@@ -126,6 +126,7 @@
     // warning signs for holes in the road, birds and the candy seller seen from behind
     signGap: sign(P('M30 62 L48 62 L52 70 M90 62 L72 62 L68 72', 'none', 'stroke-width="7"') + P('M52 78 L58 86 M66 80 L62 90', 'none', 'stroke-width="4"')),
     signFlood: sign(P('M34 64 Q42 56 50 64 Q58 72 66 64 Q74 56 84 64 M30 80 Q38 72 46 80 Q54 88 62 80 Q70 72 88 80', 'none', 'stroke-width="6" stroke="#1c78d0"')),
+    pump: svg(110, 170, R(18, 150, 74, 14, 4, '#9aa1ad') + R(26, 22, 56, 130, 8, '#e8352c') + R(35, 34, 38, 28, 4, '#dff1fb') + T(54, 55, 17, 'HƯ') + R(35, 72, 38, 10, 3, '#fff') + P('M82 60 Q104 62 100 92 L100 118 Q98 130 88 124', 'none', 'stroke-width="6" stroke="#33415f"') + T(54, 116, 18, 'XĂNG', '#fff')),
     duck: bird('#ffd84a', 26), goose: bird('#fff', 4),
     candy: rider({ bike: '#e8352c', jacket: '#54cf7a', helmet: '#ff8fbf', box: '#e8352c', plate: '59-KẸO', extra: R(22, 58, 76, 50, 7, '#33415f') + C(42, 78, 13, '#9aa1ad') + C(78, 78, 13, '#9aa1ad') + C(42, 78, 5, K) + C(78, 78, 5, K) + T(60, 104, 13, 'KẸO KÉO', '#ffe08a') }),
     ninja, punk, balloon: roof, tin, car1: car('#f4f6f9', 'VỘI'), car2: car('#5ea9e8', 'MỚI LÁI'), bus, chicken, dog, stools, cart, barrier, uncle, aunties, buffalo, bot, crate, bossHR, bossRent, bossRoller,
