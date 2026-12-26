@@ -72,7 +72,7 @@
   const LAST = D.LEVELS.length, starRow = n => `<span class="st" role="img" aria-label="${n} trên 3 sao">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
   function home(n) {
     sel = Math.min(n || sel || save.level, save.level, LAST); idle(); show('home'); hideSheet(); resize();
-    $('hcash').textContent = cash(save.money); $('hrent').textContent = save.rent ? 'Đã đóng tiền trọ' : `Tiền trọ ${cash(D.RENT)}`;
+    $('hcash').textContent = cash(save.money); $('hrent').textContent = save.rent ? 'Đã đóng tiền trọ' : `Đóng trọ ${cash(save.money)}/${D.RENT}`;
     $('wing').innerHTML = `<b>LEVEL ${sel}</b><span>${D.LEVELS[sel - 1].name}</span>`;
     $('lv').innerHTML = D.LEVELS.map((l, i) => { const k = i + 1, lock = k > save.level; return `<button data-lv="${k}" class="${k === sel ? 'on' : ''}" ${lock ? 'disabled' : ''} aria-label="Level ${k}${lock ? ', chưa mở' : ''}"><b>${k}</b>${l.boss && !save.stars[k] ? '<span class="st">BOSS</span>' : starRow(save.stars[k] || 0)}</button>`; }).join('');
     const due = save.level > LAST && !save.rent, first = save.level < 2; // the very first visit only shows the road and Play
@@ -84,7 +84,7 @@
     tab = t || tab; R = null; show('phone'); hideSheet(); sel = Math.min(n || sel || save.level, save.level, LAST);
     const left = LAST - save.level + 1;
     $('cash').textContent = cash(save.money);
-    $('rent').textContent = save.rent ? 'Tiền trọ đã đóng đủ!' : `Tiền trọ ${cash(D.RENT)} · ${left > 0 ? `còn ${left} ngày` : 'tới hạn rồi!'}`;
+    $('rent').textContent = save.rent ? 'Tiền trọ đã đóng đủ!' : `Đóng trọ ${cash(save.money)}/${D.RENT} · ${left > 0 ? `còn ${left} ngày` : 'tới hạn rồi!'}`;
     $('rentBar').style.width = (save.rent ? 100 : clamp(save.money / D.RENT * 100, 0, 100)) + '%';
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
     const f = $('feed'); f.scrollTop = 0;
