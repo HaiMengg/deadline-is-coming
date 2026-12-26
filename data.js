@@ -6,10 +6,10 @@ window.DATA = {
   // gap: road units between obstacles (6.3 a second). ease: deadline compared with riding flat out.
   LEVELS: [
     { name: 'Đơn đầu đời', tip: 'Đường thẳng, vắng xe. Vật cản có số nhỏ hơn hoặc bằng số của bạn thì húc, lớn hơn thì né.', cust: 'curl', len: 230, turns: 0, pay: 60, slack: 5, red: .25, gap: 24, bots: 0, ease: 1.25, kinds: ['chicken', 'dog', 'stools', 'barrier'], weather: 'day' },
-    { name: 'Qua khúc cua', tip: 'Vào cua bị văng ra ngoài, nhớ ghì lái. Coi chừng xe vượt từ phía sau!', cust: 'gamer', len: 290, turns: 1, pay: 70, slack: 3, red: .3, gap: 21, bots: .2, ease: 1.12, over: 1, crate: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'barrier'], weather: 'day' },
-    { name: 'Trời đổ mưa', tip: 'Dự báo có mưa. Chọn đúng đồ kẻo cảm lạnh, chạy chậm.', cust: 'gym', len: 330, turns: 2, pay: 80, slack: 2, red: .35, gap: 19, bots: .2, ease: 1.1, over: 1, crate: 1, gate: 1, wx: 'rain', debt: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'barrier', 'tin'], weather: 'dusk' },
-    { name: 'Kim xăng chạm đáy', tip: 'Xe gần hết xăng. Bỏ lỡ bảng đổ xăng là dắt bộ!', cust: 'non', len: 400, turns: 3, pay: 90, slack: 2, red: .4, gap: 17, bots: .2, ease: 1.07, over: 1, crate: 1, gate: 1, low: 1, debt: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'aunties', 'barrier', 'tin', 'buffalo'], weather: 'day' },
-    { name: 'Robot Tuyển Dụng', tip: 'Cuối đường có Robot Tuyển Dụng. Né hết giấy nó ném là nó nản!', cust: 'tank', len: 400, turns: 4, pay: 110, slack: 1, red: .45, gap: 16, bots: .22, ease: 1.04, over: 1, crate: 1, gate: 1, boss: 'bossHR', kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'aunties', 'barrier', 'tin', 'buffalo'], weather: 'night' },
+    { name: 'Qua khúc cua', tip: 'Vào cua bị văng ra ngoài, nhớ ghì lái. Coi chừng xe vượt từ phía sau!', cust: 'gamer', len: 290, turns: 1, pay: 70, slack: 3, red: .3, gap: 23, bots: .2, ease: 1.12, over: 1, crate: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'barrier'], weather: 'day' },
+    { name: 'Trời đổ mưa', tip: 'Dự báo có mưa. Chọn đúng đồ kẻo cảm lạnh, chạy chậm.', cust: 'gym', len: 330, turns: 2, pay: 80, slack: 2, red: .35, gap: 22, bots: .2, ease: 1.1, over: 1, crate: 1, gate: 1, wx: 'rain', debt: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'barrier', 'tin'], weather: 'dusk' },
+    { name: 'Kim xăng chạm đáy', tip: 'Xe gần hết xăng. Bỏ lỡ bảng đổ xăng là dắt bộ!', cust: 'non', len: 400, turns: 3, pay: 90, slack: 2, red: .4, gap: 21, bots: .2, ease: 1.07, over: 1, crate: 1, gate: 1, low: 1, debt: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'aunties', 'barrier', 'tin', 'buffalo'], weather: 'day' },
+    { name: 'Robot Tuyển Dụng', tip: 'Cuối đường có Robot Tuyển Dụng. Né hết giấy nó ném là nó nản!', cust: 'tank', len: 400, turns: 4, pay: 110, slack: 1, red: .45, gap: 20, bots: .22, ease: 1.1, over: 1, crate: 1, gate: 1, boss: 'bossHR', kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'aunties', 'barrier', 'tin', 'buffalo'], weather: 'night' },
   ],
   STORY: [
     'Ra trường! Bằng Cử nhân IT, bốn năm thức đêm sửa bug. Tương lai rực rỡ đang chờ...',
@@ -49,8 +49,8 @@ window.DATA = {
   // Trade boards: every side gives something (up) and costs something (down), so the right one depends on the moment.
   // buff = [name, seconds], time = app seconds, coins = thousands, hp = notches on the health bar.
   BOARDS: {
-    shortcut: { big: 'ĐƯỜNG TẮT', up: 'Chạy nhanh 8 giây', down: 'Mất 1 phần sức khỏe', n: 'Hẻm nhỏ, xóc muốn rớt tim!', buff: ['speed', 8], hp: -1 },
-    mend: { big: 'NGHỈ UỐNG NƯỚC', up: 'Hồi 1 phần sức khỏe', down: 'Hạn bớt 0:30', n: 'Nước mía giải cứu thế giới!', hp: 1, time: -30 },
+    shortcut: { big: 'ĐƯỜNG TẮT', up: 'Chạy nhanh 8 giây', down: 'Mất 1 ❤️', n: 'Hẻm nhỏ, xóc muốn rớt tim!', buff: ['speed', 8], hp: -1 },
+    mend: { big: 'NGHỈ UỐNG NƯỚC', up: 'Thêm 1 ❤️', down: 'Hạn bớt 0:30', n: 'Nước mía giải cứu thế giới!', hp: 1, time: -30 },
     helmet: { big: 'MUA MŨ', up: 'Đỡ giúp 1 cú va', down: 'Tốn 4.000đ', n: 'Đội mũ vào, an toàn là bạn!', shield: 1, coins: -4 },
     beg: { big: 'XIN THÊM GIỜ', up: 'Hạn thêm 1:00', down: 'Tốn 5.000đ', n: 'Khách ừ, nhưng trừ tiền tip!', time: 60, coins: -5 },
     ride: { big: 'CHỞ KÉ', up: 'Được 10.000đ', down: 'Chạy chậm 5 giây', n: 'Anh này nặng hơn trong hình!', coins: 10, buff: ['jam', 5] },
@@ -85,7 +85,7 @@ window.DATA = {
     bossRoller: { n: 'Xe Lu Thi Công', hp: 8, dw: 1.0, shots: ['Ổ gà', 'Ổ voi', 'Bụi', 'Đá dăm', 'Đào tiếp'], say: 'Cuối năm rồi, đào đường thôi!', bye: 'Hết ngân sách, rút!' },
   },
   UP: {
-    box: { i: '💊', n: 'Vitamin', d: 'Thêm sức khỏe', price: [40, 80], max: 2 },
+    box: { i: '💊', n: 'Vitamin', d: 'Thêm 1 ❤️', price: [40, 80], max: 2 },
     dmg: { i: '💪', n: 'Tập gym', d: '+1 😀 lúc đầu', price: [50, 90], max: 2 },
     hat: { i: '⛑️', n: 'Mũ xịn', d: 'Đỡ 1 cú va', price: [60], max: 1 },
   },

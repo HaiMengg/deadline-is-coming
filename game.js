@@ -163,7 +163,7 @@
     while (s < L - 26) { // leave the last stretch free for spotting the customer
       const f = free(s); if (f !== s) { s = f; continue; }
       const q = r();
-      if (q < o.bots) ev.push({ s, t: 'horde', n: 2 + Math.floor(r() * 4), x: r() * 1.2 - .6 });
+      if (q < o.bots) ev.push({ s, t: 'horde', n: 1 + Math.floor(r() * 2), x: r() * 1.2 - .6 });
       else if (q > .93 && o.n > 1) ev.push({ s, t: 'hole', x: r() * 1.4 - .7 });
       else { const p = power(s), req = Math.max(1, Math.round(r() < o.red ? p + 1 + r() * p * .4 : p * (.3 + r() * .6))); ev.push({ s, t: 'e', k: kindFor(r, o, req), req, x: r() * 1.4 - .7 }); }
       s += o.gap + r() * 4;
@@ -197,7 +197,7 @@
     if (R.shield > 0) { R.shield--; hint('Mũ bảo hiểm đỡ giúp một cú!', 1.6); beep(500, .2, 'triangle', .06, 250); return; }
     R.slow = 1.2; R.hits++; R.hp--; beep(150, .22, 'sawtooth', .06, 70); pop('Ui da!', R.x, 0, '#ffb3a8', .8);
     if (why) hint(why, 1.8);
-    if (R.hp <= 0) return finish(false);
+    if (R.hp <= 0) { hudAt = 0; hud(); return finish(false); }
     say({ x: R.x, z: 0, h: .62 }, OUCH[R.hits % OUCH.length], 1.4);
   }
   function board(q, wx) {
@@ -229,12 +229,16 @@
     if (e.k !== 'bot' || Math.random() < .25) R.fx.push({ t: pick(Math.random, k.bye), x: e.x, z: e.z, y: k.dw, c: '#fff', a: 0 });
   }
 
+  let gid = 0;
   function spawn(v, z = FAR) {
+    const n = R.ents.length; place(v, z); gid++; for (const e of R.ents.slice(n)) { e.gid = gid; e.born = z < FAR - 3 && z > 0 ? R.t : -9; }
+  }
+  function place(v, z) {
     if (v.t === 'e') { const k = D.KINDS[v.k]; R.ents.push({ t: 'e', k: v.k, x: v.x, z, req: v.req, ph: R.r() * 6, x0: v.x }); }
     else if (v.t === 'horde') for (let i = 0; i < v.n; i++) R.ents.push({ t: 'e', k: 'bot', x: clamp(v.x + (i % 3 - 1) * .34 + R.r() * .06, -.88, .88), z: z + Math.floor(i / 3) * 2.2, req: 1, ph: R.r() * 6, x0: 0, mute: i });
     else if (v.t === 'hole') R.ents.push({ t: 'hole', x: v.x, z });
     else if (v.t === 'wx') { const w = D.WEATHER[R.o.wx]; R.sky = R.o.wx; R.flash = 1; hint(w.say, 3.2); beep(140, .5, 'sawtooth', .04, 80); }
-    else if (v.t === 'pow') { R.ents.push({ t: 'pow', z, g: v.g, x: 0 }); if (R.o.n < 3 && !R.path.length) hint(`Gom đủ 😀 ${R.pz.need} để phá ${D.WALLS[R.pz.wall].n.toLowerCase()} cuối đường!`, 4); }
+    else if (v.t === 'pow') { R.ents.push({ t: 'pow', z, g: v.g, x: 0 }); if (!R.path.length) hint(`Gom đủ 😀 ${R.pz.need} để phá ${D.WALLS[R.pz.wall].n.toLowerCase()} cuối đường!`, 4); }
     else if (v.t === 'wall') { R.wall = { t: 'wall', k: R.pz.wall, need: R.pz.need, z, x: 0 }; R.ents.push(R.wall); hint(R.pow >= R.pz.need ? 'Đủ 😀 rồi, phá thôi!' : 'Chưa đủ 😀 rồi...', 2.4); beep(120, .5, 'sawtooth', .05, 90); }
     else if (v.t === 'gate' && v.wx) { const w = D.WEATHER[v.wx], g = [w.right, pick(R.r, w.wrong)]; if (R.r() < .5) g.reverse(); R.ents.push({ t: 'gate', z, g: g.map(k => ({ k })), x: 0, wx: v.wx }); }
     else if (v.t === 'gate') { // a trade: skip sides that make no sense right now
@@ -268,16 +272,18 @@
     // corners push the rider outward; never while a board is close enough to be choosing
     if (Math.abs(R.bend) > .25 && !held && !R.ents.some(e => (e.t === 'gate' || e.t === 'pow' || e.t === 'end') && e.z > 0 && e.z < 26)) { const d = -R.bend * dt * .2; R.tx = clamp(R.tx + d, -.86, .86); if (drag) drag.t += d; }
     R.next = nt ? { dir: nt.dir, d: Math.max(0, dTurn) } : null;
+    // at most two obstacles ahead: the next one shows up once an earlier one is behind
+    const solid = { e: 1, hole: 1, crate: 1, wall: 1, horde: 1 }, ahead = () => new Set(R.ents.filter(e => !e.dead && (solid[e.t] ? e.z > -.5 : e.t === 'over' && e.z > -1 && e.z < 22)).map(e => e.gid || e)).size;
     R.ev = R.ev.filter(e => {
-      if (e.t === 'over' || e.t === 'wx') { if (e.s <= R.dist) { spawn(e); return false; } return true; }
+      if (e.t === 'over' || e.t === 'wx') { if (e.s > R.dist) return true; if (e.t === 'over' && ahead() > 1) return e.s > R.dist - 12; spawn(e); return false; }
       const own = e.t === 'horde' ? D.KINDS.bot.v : e.t === 'e' ? D.KINDS[e.k].v : 0, z = (e.s - R.dist) * (1 - own / KV);
-      if (held || z > FAR) return true;
+      if (held || z > FAR || (solid[e.t] && z > (e.t === 'wall' ? 24 : 14) && ahead() > 1)) return true;
       spawn(e, z); return false;
     });
     // finish line: three people wait, only one ordered
     if (!R.end && !held && !R.ev.some(e => e.t === 'boss') && o.len - R.dist < FAR) {
       const other = A.CUST.filter(c => c.id !== o.cust), a = Math.floor(R.r() * other.length), b = (a + 1 + Math.floor(R.r() * (other.length - 1))) % other.length, ids = [o.cust, other[a].id, other[b].id];
-      ids.sort(() => R.r() - .5); R.end = { t: 'end', z: o.len - R.dist, ids }; R.ents.push(R.end); hint(`Khách: ${custOf(o).d}`, 7); beep(660, .1); setTimeout(() => beep(880, .14), 120);
+      ids.sort(() => R.r() - .5); R.end = { t: 'end', z: o.len - R.dist, ids }; R.end.born = -9; R.ents.push(R.end); hint(`Khách: ${custOf(o).d}`, 7); beep(660, .1); setTimeout(() => beep(880, .14), 120);
     }
     move(dt); hud();
     if (R.end && R.end.z <= 2.2 && R.state === 'ride') { const i = R.x < -.33 ? 0 : R.x > .33 ? 2 : 1; R.got = R.end.ids[i]; finish(true); }
@@ -292,7 +298,7 @@
 
   function openCrate(e) {
     e.dead = 1; R.fx.push({ img: 'crate', x: e.x, z: 1, fly: e.x < 0 ? -1 : 1, a: 0, y: 0, dw: .5 }); beep(600, .2, 'triangle', .06, 1200);
-    if (e.c === 'coffee') { delete R.buff.jam; R.buff.speed = 5; hint('Cà phê sữa đá: chạy nhanh 5 giây!'); } else if (e.c === 'mend') { mend(1); hint('Nước mía mát lạnh! Khỏe lại một chút.'); } else { R.shield = Math.min(2, R.shield + 1); hint('Nhặt được mũ bảo hiểm: đỡ giúp một cú!'); }
+    if (e.c === 'coffee') { delete R.buff.jam; R.buff.speed = 5; hint('Cà phê sữa đá: chạy nhanh 5 giây!'); } else if (e.c === 'mend') { mend(1); hint('Nước mía mát lạnh! Hồi 1 ❤️'); } else { R.shield = Math.min(2, R.shield + 1); hint('Nhặt được mũ bảo hiểm: đỡ giúp một cú!'); }
   }
   function move(dt) {
     const near = (e, w, dz) => Math.abs(R.x - e.x) < w + .09 && Math.abs(e.z) < dz;
@@ -323,7 +329,7 @@
         if (e.z > 46) e.dead = 1;
       } else if (e.t === 'boss') {
         const k = D.BOSSES[e.k]; e.z += (15 - e.z) * Math.min(1, dt * 1.5); e.at += dt; e.x = Math.sin(e.at * .9) * .5; e.shot -= dt;
-        if (e.shot <= 0) { e.shot = 1.5; R.ents.push({ t: 'jd', x: e.x, z: e.z - .5, vx: clamp((R.x - e.x) / 2.1, -.7, .7), s: pick(Math.random, k.shots) }); }
+        if (e.shot <= 0) { e.shot = 1.5; R.ents.push({ t: 'jd', born: -9, x: e.x, z: e.z - .5, vx: clamp((R.x - e.x) / 2.1, -.7, .7), s: pick(Math.random, k.shots) }); }
       } else if (e.t === 'jd') { e.z -= 6.5 * dt; e.x += e.vx * dt; if (Math.abs(e.x - R.x) < .22 && Math.abs(e.z) < .4) { e.dead = 1; crash(e, `Trúng “${e.s}”!`); } else if (e.z < -.5 && R.boss) { e.dead = 1; pop('Né đẹp!', R.x, 0, '#b8ffcb', .9); R.boss.f = .15; if (--R.boss.hp <= 0) bossOut(); } }
       if (e.z < -3.4) e.dead = 1;
     }
@@ -340,9 +346,10 @@
     const o = R.o, left = o.time + R.extra - R.t * CLOCK, t = $('time');
     t.textContent = left >= 0 ? mmss(left) : 'Muộn ' + mmss(-left); t.classList.toggle('hot', left < 60);
     $('turn').textContent = R.boss ? D.BOSSES[R.o.boss].n : R.next ? (R.next.d < 8 ? 'Đang rẽ ' + (R.next.dir > 0 ? 'phải' : 'trái') : `Rẽ ${R.next.dir > 0 ? 'phải' : 'trái'} · ${meters(R.next.d)} m`) : `Còn ${meters(Math.max(0, o.len - R.dist))} m`;
+    $('title').textContent = 'LEVEL ' + o.n; $('hearts').innerHTML = [...Array(R.full)].map((_, i) => `<i class="${i < R.hp ? 'on' : ''}">♥</i>`).join(''); $('hearts').className = R.hp < 2 ? 'low' : ''; $('hearts').setAttribute('aria-label', `Sức khỏe ${R.hp} trên ${R.full}`);
     $('hpbox').innerHTML = R.shield ? `<b>+${R.shield} mũ</b>` : ''; cv.setAttribute('aria-label', `Đường phố. Sức khỏe ${R.hp}/${R.full}`);
     $('fuelBar').style.width = R.fuel * 100 + '%'; $('fuel').className = R.fuel < .25 ? 'low' : R.fuel < .55 ? 'mid' : ''; $('fuel').setAttribute('aria-label', `Bình xăng còn ${Math.round(R.fuel * 100)}%`);
-    $('buffs').innerHTML = `<span class="lvl">Level ${o.n}</span>` + (R.pz.open ? '' : `<span class="goal">${R.pow >= R.pz.need ? 'Đủ 😀 phá' : `Thiếu ${R.pz.need - R.pow} 😀 để phá`} ${D.WALLS[R.pz.wall].n}</span>`) + (R.twice ? '<span>Bảng sau x2</span>' : '') + Object.entries(R.buff).map(([k, v]) => `<span class="${D.BUFFS[k][1] ? '' : 'bad'}">${D.BUFFS[k][0]} · ${Math.ceil(v)}s</span>`).join('');
+    $('buffs').innerHTML = (R.twice ? '<span>Bảng sau x2</span>' : '') + Object.entries(R.buff).map(([k, v]) => `<span class="${D.BUFFS[k][1] ? '' : 'bad'}">${D.BUFFS[k][0]} · ${Math.ceil(v)}s</span>`).join('');
     $('prog').firstElementChild.style.width = clamp(R.dist / o.len * 100, 0, 100) + '%';
     drawMap($('mapS'), o, Math.max(.001, R.dist / o.len), 1.7);
   }
@@ -363,7 +370,7 @@
     if (!ok) { // lost: same order, same boards, try another way
       const run = R, w = D.WALLS[R.pz.wall]; beep(200, .3, 'triangle', .07, 90);
       setTimeout(() => { if (R !== run) return;
-        sheet(`<div class="in"><img class="cust" alt="" src="${A.url(A.src[wall ? R.pz.wall : 'hero' + R.wear])}"><h2>${wall ? 'Không đủ 😀!' : 'Kiệt sức rồi!'}</h2><p class="q">${wall ? `${w.n}: “${w.win}”` : 'Nằm bẹp dí như cái CV bị từ chối.'}</p>
+        sheet(`<div class="in"><img class="cust" alt="" src="${A.url(A.src[wall ? R.pz.wall : 'hero' + R.wear])}"><h2>${wall ? 'Không đủ 😀!' : 'Hết ❤️ rồi!'}</h2><p class="q">${wall ? `${w.n}: “${w.win}”` : 'Nằm bẹp dí như cái CV bị từ chối.'}</p>
           ${wall ? `<div class="kv"><span>😀 của bạn</span><b class="neg">${R.pow}</b></div><div class="kv"><span>Cần có</span><b>${R.pz.need}</b></div><div class="kv"><span>Đã chọn</span><b style="white-space:normal;text-align:right">${R.path.join(', ')}</b></div><p class="q">Các bảng vẫn y như cũ. Thử đổi một lựa chọn xem!</p>` : ''}
           <button class="btn" id="again">Chơi lại level ${run.o.n}</button><button class="btn line" id="give">Về nhà</button></div>`);
         $('again').onclick = () => startRide(run.o); $('give').onclick = () => home();
@@ -420,7 +427,7 @@
 
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (R.shake > 0) ctx.translate(Math.sin(R.t * 90) * 5 * R.shake, 0);
-    hy = ch * .31; py = ch * (R.state === 'home' ? .64 : .8); half = Math.min(cw * .43, ch * .27);
+    hy = R.state === 'home' ? ch * .31 : Math.max(ch * .31, 250); py = ch * (R.state === 'home' ? .64 : .8); half = Math.min(cw * .43, ch * .27);
     const sky = SKY[R.sky], g = ctx.createLinearGradient(0, 0, 0, hy); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); ctx.fillStyle = g; ctx.fillRect(-9, 0, cw + 18, hy + 2);
     R.pan = (R.pan || 0) + R.bend * 1.2; ctx.fillStyle = sky[2]; ctx.globalAlpha = .75;
     for (let i = -1; i < 12; i++) { const w = cw / 8, x = ((i * w - R.pan) % (cw + w * 2) + cw + w * 2) % (cw + w * 2) - w, h = 24 + (i * 37 % 5 + 2) * 9; ctx.fillRect(x, hy - h, w * .8, h); } ctx.globalAlpha = 1;
@@ -433,7 +440,7 @@
     const list = [];
     const B = 7, off = R.scroll % B, n0 = Math.floor(R.scroll / B);
     for (let i = 7; i >= -1; i--) { const z = i * B - off; for (const s of [-1, 1]) list.push({ z: z + 3.5, f: () => house(n0 + i, s, z, B) }, { z: z + 1, f: () => { const k = (n0 + i) * 2 + (s > 0 ? 1 : 0); if (z > -3.6) k % 3 === 1 ? sprite('pole', s * 1.34, z + 1, .5, { shadow: 0 }) : sprite('tree', s * 1.4, z + 1, .62, { shadow: 0 }); } }); }
-    for (const e of R.ents) list.push({ z: e.z, f: () => ent(e) });
+    for (const e of R.ents) list.push({ z: e.z, f: () => { ctx.save(); ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); ent(e); ctx.restore(); } });
     list.push({ z: 0, f: () => { if (R.inv > 0 && R.state === 'ride' && Math.floor(R.t * 14) % 2) return; const q = sprite('hero' + R.wear, R.x, 0, .44, { rot: R.dx + (reduce ? 0 : Math.sin(R.t * 22) * .008), y: reduce ? 0 : Math.abs(Math.sin(R.t * 17)) * .012 }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } } });
     for (const f of R.fx) if (f.img) list.push({ z: f.z, f: () => sprite(f.img, f.x, f.z, f.dw || .36, { rot: f.soft ? 0 : f.fly * f.a * 7, piv: .5, y: Math.sin(Math.min(1, f.a) * Math.PI) * (f.soft ? .18 : .7), alpha: 1 - Math.max(0, f.a - .7) * 2.4, shadow: 0 }) });
     list.sort((a, b) => b.z - a.z).forEach(q => { if (q.z > -3.6) q.f(); });
@@ -442,28 +449,21 @@
     for (const f of R.fx) if (f.t) { const p = P(f.x, f.y + f.a * .5, Math.max(-.5, f.z)); ctx.globalAlpha = clamp(2.2 - f.a * 2, 0, 1); label(f.t, clamp(p[0], 60, cw - 60), p[1], clamp(30 * p[2], 14, 24), f.c); ctx.globalAlpha = 1; }
     if (R.buff.broken) for (let i = 0; i < 4; i++) { const k = reduce ? i / 4 : (R.t * .9 + i / 4) % 1, p = P(R.x + Math.sin(i * 5) * .07, .12 + k * .5, -.3); ctx.fillStyle = `rgba(60,64,76,${.6 * (1 - k)})`; ctx.beginPath(); ctx.arc(p[0], p[1], 7 + k * 15, 0, TAU); ctx.fill(); }
     R.bubbles.forEach(bubble);
-    if (R.state !== 'home') { const lead = P(R.x, .7, 0); health(lead[0], lead[1] - 8);
-    label(R.pow, lead[0], lead[1] - 22, 30); }
+    if (R.state !== 'home') { const lead = P(R.x, .7, 0); power(R.pow, lead[0], lead[1] - 4, 32); }
     if (R.sky === 'rain' && !reduce) { ctx.strokeStyle = 'rgba(235,245,255,.4)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 46; i++) { const x = (i * 97.3 + R.t * 60) % (cw + 40), y = (i * 53.7 + R.t * 760) % ch; ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 17); } ctx.stroke(); }
     if (R.sky === 'heat') { const sx = cw * .78, sy = hy * .52; ctx.fillStyle = 'rgba(255,250,210,.35)'; ctx.beginPath(); ctx.arc(sx, sy, 48 + (reduce ? 0 : Math.sin(R.t * 3) * 4), 0, TAU); ctx.fill(); ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(sx, sy, 28, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,170,40,.13)'; ctx.fillRect(-9, 0, cw + 18, ch); }
     if (R.sky === 'cold') { ctx.fillStyle = 'rgba(215,232,245,.2)'; ctx.fillRect(-9, 0, cw + 18, ch); if (!reduce) { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2; for (let i = 0; i < 9; i++) { const x = (i * 143 + R.t * 330) % (cw + 200) - 100, y = ch * (.2 + (i * 37 % 60) / 100); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 30, y - 9, x + 64, y); ctx.stroke(); } } }
     if (R.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${R.flash * .7})`; ctx.fillRect(-9, 0, cw + 18, ch); }
     if (R.sky === 'night') { const p = P(R.x, 0, 0), h = ctx.createRadialGradient(p[0], p[1] - ch * .2, cw * .2, p[0], p[1] - ch * .2, ch * .7); h.addColorStop(0, 'rgba(16,20,50,0)'); h.addColorStop(1, 'rgba(16,20,50,.5)'); ctx.fillStyle = h; ctx.fillRect(-9, 0, cw + 18, ch); }
   }
-  // Smiley and bar over the rider. Only the bar changes: green, amber, then a pulsing red; purple whenever sick.
-  function health(x, y) {
-    const f = R.hp / R.full, ill = R.buff.sick || R.buff.sun || R.buff.cold, low = R.hp <= 1, w = 66, r = 13;
-    R.hpv = R.hpv == null ? f : R.hpv + (f - R.hpv) * .12;
-    const col = low ? '#f04a3a' : f < .99 ? '#ffb52e' : '#4fd07a', k = low && !reduce ? 1 + Math.sin(R.t * 10) * .09 : 1;
-    ctx.save(); ctx.translate(clamp(x, 52, cw - 52), y); ctx.scale(k, k); ctx.lineJoin = ctx.lineCap = 'round';
-    ctx.fillStyle = '#20242e'; ctx.beginPath(); ctx.roundRect(-w / 2 + 2, -8, w + 11, 16, 8); ctx.fill();
-    ctx.fillStyle = '#565e70'; ctx.beginPath(); ctx.roundRect(-w / 2 + 5, -5, w + 5, 10, 5); ctx.fill();
-    const full = w - 9, bw = full * clamp(R.hpv, 0, 1); if (bw > 1) { ctx.fillStyle = ill ? '#a77be8' : col; ctx.beginPath(); ctx.roundRect(-w / 2 + 14, -5, bw, 10, [0, 5, 5, 0]); ctx.fill(); }
-    ctx.strokeStyle = '#20242e'; 
-    ctx.translate(-w / 2 + 2, 0); ctx.fillStyle = '#ffe15c'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.lineWidth = 2; ctx.fillStyle = '#20242e'; for (const e of [-4.5, 4.5]) { ctx.beginPath(); ctx.arc(e, -3, 1.9, 0, TAU); ctx.fill(); }
-    ctx.beginPath(); ctx.moveTo(-6, 2); ctx.quadraticCurveTo(0, 10, 6, 2); ctx.stroke();
-    ctx.restore();
+  // Strength reads the same everywhere: a smiley and a number, over the rider and over every obstacle.
+  function power(n, x, y, size) {
+    ctx.font = `800 ${size}px "Baloo 2",sans-serif`; const rad = size * .42, gap = size * .16, w = ctx.measureText(n).width, all = rad * 2 + gap + w; x = clamp(x, all / 2 + 6, cw - all / 2 - 6);
+    label(n, x - all / 2 + rad * 2 + gap + w / 2, y, size);
+    ctx.save(); ctx.translate(x - all / 2 + rad, y - size * .34); ctx.scale(rad / 13, rad / 13); ctx.lineCap = 'round'; ctx.strokeStyle = ctx.fillStyle = '#20242e';
+    ctx.beginPath(); ctx.arc(0, 0, 15.5, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffe15c'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#20242e'; for (const e of [-4.5, 4.5]) { ctx.beginPath(); ctx.arc(e, -3, 2, 0, TAU); ctx.fill(); }
+    ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-6, 2); ctx.quadraticCurveTo(0, 10, 6, 2); ctx.stroke(); ctx.restore();
   }
   function house(k, s, z, B) {
     const id = Math.abs(k * 7 + (s > 0 ? 3 : 0)), a = Math.max(z, -3.6), b = z + B - .25; if (b < -3.4) return;
@@ -478,14 +478,14 @@
   }
   const seen = (w, z) => w * (1 + .45 * (1 - sc(Math.max(0, z)))); // draw far things a little bigger than true perspective so they read early
   function ent(e) {
-    if (e.t === 'e') { const k = D.KINDS[e.k], q = sprite(e.k, e.x, e.z, seen(k.dw, e.z), { flash: e.f > 0, flip: k.walk && Math.cos(R.t * 1.3 + e.ph) < 0 && e.k === 'chicken', rot: k.walk || e.k === 'bot' ? Math.sin(R.t * 8 + e.ph) * .06 : 0 }); if (q && e.k !== 'bot') label(e.req, q[0], q[1] - 2, clamp(q[2] * .38, 18, 34)); }
+    if (e.t === 'e') { const k = D.KINDS[e.k], q = sprite(e.k, e.x, e.z, seen(k.dw, e.z), { flash: e.f > 0, flip: k.walk && Math.cos(R.t * 1.3 + e.ph) < 0 && e.k === 'chicken', rot: k.walk || e.k === 'bot' ? Math.sin(R.t * 8 + e.ph) * .06 : 0 }); if (q && e.k !== 'bot') power(e.req, q[0], q[1] - 2, clamp(q[2] * .38, 18, 34)); }
     else if (e.t === 'over') sprite(e.k, e.x, e.z, D.OVERTAKE[e.k].dw, { rot: Math.cos(R.t * 1.1 + e.ph) * .03 });
     else if (e.t === 'hole') { const p = P(e.x, 0, e.z), w = seen(.27, e.z) * half * p[2]; ctx.fillStyle = '#2b2f3a'; ctx.beginPath(); ctx.ellipse(p[0], p[1], w, w * .34, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#7a93a8'; ctx.beginPath(); ctx.ellipse(p[0], p[1] + w * .06, w * .68, w * .2, 0, 0, TAU); ctx.fill(); }
     else if (e.t === 'crate') { const q = sprite('crate', e.x, e.z, seen(.5, e.z), { flash: e.f > 0 }); if (q) label({ coffee: 'CÀ PHÊ', helmet: 'MŨ', mend: 'NƯỚC MÍA' }[e.c], q[0], q[1] - 8, clamp(q[2] * .3, 12, 22)); }
     else if (e.t === 'debt') sprite('debt', e.x, e.z, seen(.5, e.z), { flash: e.f > 0, rot: Math.sin(R.t * 14) * .1 });
     else if (e.t === 'boss') { const q = sprite(e.k, e.x, e.z, D.BOSSES[e.k].dw * 1.35, { flash: e.f > 0, rot: Math.sin(R.t * 3) * .03 }); if (q) hpBar(q[0], q[1] - 3, q[2], e.hp / e.max); }
     else if (e.t === 'jd') { const p = P(e.x, .2, e.z), s = clamp(30 * p[2], 11, 21); ctx.font = `800 ${s}px "Baloo 2",sans-serif`; const w = ctx.measureText(e.s).width + s; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d92d20'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(p[0] - w / 2, p[1] - s * 1.1, w, s * 1.6, 5); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#d92d20'; ctx.textAlign = 'center'; ctx.fillText(e.s, p[0], p[1] + s * .05); }
-    else if (e.t === 'wall') { strip(-1.06, 1.06, e.z - .3, e.z + .5, '#ffcf33'); [-.66, 0, .66].forEach((x, i) => sprite(e.k, x, e.z, .7, { flash: e.f > 0, rot: Math.sin(R.t * 5 + i) * .025 })); if (e.f > 0) e.f -= STEP; const p = P(0, .55, e.z); label(e.need, p[0], p[1], clamp(64 * p[2], 24, 50)); }
+    else if (e.t === 'wall') { strip(-1.06, 1.06, e.z - .3, e.z + .5, '#ffcf33'); [-.66, 0, .66].forEach((x, i) => sprite(e.k, x, e.z, .7, { flash: e.f > 0, rot: Math.sin(R.t * 5 + i) * .025 })); if (e.f > 0) e.f -= STEP; const p = P(0, .55, e.z); power(e.need, p[0], p[1], clamp(64 * p[2], 24, 50)); }
     else if (e.t === 'gate' || e.t === 'pow') e.g.forEach((q, i) => {
       const x0 = i ? .03 : -1, x1 = i ? 1 : -.03, a = P(x0, 0, e.z), b = P(x1, 0, e.z), t = P(x0, .82, e.z), bd = q.big ? q : D.BOARDS[q.k], w = b[0] - a[0], h = a[1] - t[1], mine = e.z < 20 && (R.x < 0 ? 0 : 1) === i;
       // one color per kind of board, never good versus bad: orange = strength, navy = trade, purple = weather
