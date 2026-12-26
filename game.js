@@ -91,11 +91,11 @@
       let who, set; do { who = shuffle([...o.crew]); set = who.slice(0, 3).map(id => pick(r, Object.keys(J).filter(k => J[k].ok[0] === id))); } while (new Set(set.map(k => J[k].img)).size < 3 || new Set(set.map(k => J[k].how)).size < 2 || J[set[0]].ok.includes(who[1]) || J[set[2 - 1]].ok.includes(who[0]));
       o.jobs = [set[0], set[2], set[1]]; o.locks = [who[1], who[0]]; // first red road, shared road, second red road; each alley needs the person of the other red road
       o.map = makeMap(r); follow(o, []);
-    } else if (o.crew && o.low) { // the pump and the last job want the same person, and so do both side routes: too close together for a rest. The first two jobs may share one too, and there the rest is long enough
+    } else if (o.crew && o.low) { // who is needed twice: pump and second job, first side route and last job (both too close together for a rest); first job and last side route (just long enough)
       let who, set; const own = id => pick(r, Object.keys(J).filter(k => J[k].ok[0] === id));
-      do { who = shuffle(o.crew.filter(id => id !== 'tank')); set = [own(who[0]), own(who[r() < .5 ? 0 : 1]), own('tank')]; }
-      while (new Set(set.map(k => J[k].img)).size < 3 || new Set(set.map(k => J[k].how)).size < 2 || J[set[0]].twist || set.slice(1).some(k => J[k].ok.includes(who[2])));
-      o.jobs = set; o.locks = [who[2], who[2]]; o.ways = r() < .5 ? ['up', 'down'] : ['down', 'up'];
+      do { who = shuffle(o.crew.filter(id => id !== 'tank')); set = [own(who[0]), own('tank'), own(who[1])]; }
+      while (new Set(set.map(k => J[k].img)).size < 3 || new Set(set.map(k => J[k].how)).size < 2 || J[set[0]].twist || J[set[1]].ok.includes(who[1]) || J[set[2]].ok.includes(who[0]));
+      o.jobs = set; o.locks = [who[1], who[0]]; o.ways = r() < .5 ? ['up', 'down'] : ['down', 'up'];
     } else if (o.crew) {
       const strong = k => J[k].ok[0] === 'gym', tempt = k => !strong(k) && J[k].ok.includes('gym'), how = i => J[set[i]].how; let set;
       const alone = !o.two && o.stops.job.length === o.jobN; // every stop is a single job
