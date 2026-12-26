@@ -20,6 +20,8 @@ Game màn hình dọc: bạn sinh viên IT ra trường thất nghiệp vì AI, 
 
 Chơi tại: https://mdcxi.github.io/deadline-is-coming/
 
+Hình shipper là ảnh PNG nhúng trong `art.js` (`HERO`); áo mưa, nón lá, khăn được vẽ đè lên trên.
+
 Web thuần, không cần build: `index.html`, `art.js` (hình vẽ SVG), `data.js` (nội dung, thông số), `game.js` (luật chơi, vẽ đường, giao diện).
 
 Trước khi commit nhớ chạy `./stamp.sh`: gắn mã phiên bản cho các file `.js` để trình duyệt không dùng lẫn file cũ và mới.
