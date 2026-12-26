@@ -1,6 +1,7 @@
 // Content and tuning. Money is in thousands of đồng.
 window.DATA = {
   RENT: 300,
+  PACE: 1.15, // how fast the whole game runs: riding, clock and rests together, so changing it leaves the balance alone
   // One level = one order = one day. Each level adds one new thing.
   // need: hearts the final roadblock asks for, as a share of a perfect run. red: share of obstacles too strong for the best run so far.
   // start: hour of the day the order comes in.
@@ -74,10 +75,11 @@ window.DATA = {
   SLOT: { half: .13, near: .36, prize: 3, row: { img: 'bot', dw: .36, half: .17, after: 13, n: 'Robot xếp hàng, lách qua khe!' } },
   // Levels with `map`: a new map each time, with two junctions. Three roads leave each one and meet again.
   // The red road has a job for one person; that same person is the only one who can open the alley at the other junction.
+  // alley: a bend every so many road units, how sharp, and how hard it pushes the rider to the outside
   ROADS: {
     short: { n: 'Đường đỏ', c: '#e8453a', d: 'ngắn mà đông, có việc chặn đường', go: 'Đường đông! Ngắn nhưng lắm thứ chặn.' },
     chill: { n: 'Đường xanh', c: '#2fa866', d: 'dài mà vắng', go: 'Đường vắng, cứ thong thả. Hơi xa nha!' },
-    alley: { n: 'Hẻm tím', c: '#9a5be0', d: 'tắt, hẹp, ngoằn ngoèo, phải mở cổng', go: 'Hẻm nhỏ xíu! Lách lẹ tay nha!' },
+    alley: { n: 'Hẻm tím', c: '#9a5be0', every: 13, bend: 1.35, push: .26, d: 'tắt, hẹp, ngoằn ngoèo, phải mở cổng', go: 'Hẻm nhỏ xíu! Lách lẹ tay nha!' },
   },
   // Side routes around an obstacle, one at the second stop and one at the last: over it or under it. A real shortcut: the jobs there are skipped.
   // Each entrance is locked, and only one person can open it (see LOCKS): never someone who could do the obstacle itself.
