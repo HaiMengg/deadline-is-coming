@@ -76,13 +76,13 @@ window.DATA = {
   // Levels with `map`: a new map each time, with two junctions. Three roads leave each one and meet again.
   // The red road has a job for one person; that same person is the only one who can open the alley at the other junction.
   // chill.len: how long the easy road is; taking it twice has to end in a late delivery
-  // alley turns, job: where its square corners and its roadblock are, when it goes straight ahead and when it starts to the side; see: from how far the roadblock shows
+  // alley: splits left and right `splits` times, the first after `first` units, then every `leg` (a way round is `detour` longer). What is on each side is random, see nextTee() in game.js. kinds: obstacles there. see: from how far a roadblock shows. rest: minutes of rest after clearing one, short because it is a small job
   // fast: riding speed in the alley. skid: how hard its square corners push to the outer wall. clean, scrape: [speed, seconds] after a corner taken on the inside, or after touching the wall
   // alley: a bend every so many road units, how far it swings to each side (radians), and how hard that pushes the rider to the outside (bend x push)
   ROADS: {
     short: { n: 'Đường đỏ', c: '#e8453a', d: 'ngắn mà đông, có việc chặn đường' },
     chill: { n: 'Đường xanh', c: '#2fa866', len: 168, d: 'vắng mà dài, đi hai lần là trễ' },
-    alley: { n: 'Hẻm tím', c: '#9a5be0', every: 13, swing: .7, bend: 1.35, push: .26, turns: [[20, 31, 43, 54], [31, 42]], job: [77, 67], see: 28, fast: 1.22, skid: 1.1, clean: [1.3, 1.5], scrape: [.45, 1.1], tip: 'Ôm sát phía trong khi cua!', d: 'nhanh nhất mà khó nhất: hẹp, cua gắt, có cổng khóa và việc chặn đường' },
+    alley: { n: 'Hẻm tím', c: '#9a5be0', every: 13, swing: .7, bend: 1.35, push: .26, splits: 3, first: 25, leg: 25, detour: 11, rest: 10, kinds: ['dog', 'stools', 'uncle', 'ninja'], see: 28, fast: 1.45, skid: 1.1, clean: [1.3, 1.5], scrape: [.45, 1.1], tip: 'Ôm sát phía trong khi cua!', d: 'nhanh nhất mà khó nhất: hẹp, cua gắt, có cổng khóa, vô trong phải chọn ngã rẽ' },
   },
   // Side routes around an obstacle, one at the second stop and one at the last: over it or under it. A real shortcut: the jobs there are skipped.
   // Each entrance is locked, and only one person can open it (see LOCKS): never someone who could do the obstacle itself.
