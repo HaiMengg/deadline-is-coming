@@ -113,6 +113,8 @@
       `<g transform="translate(84 92) scale(1.6)">${inner(hero)}</g>`),
   ];
 
+  const sign = body => svg(120, 160, R(55, 96, 10, 60, 3, '#9aa1ad') + P('M60 8 L114 102 L6 102 Z', '#ffcf33', 'stroke-width="6"') + body);
+  const bird = (c, top) => svg(90, 130, P('M34 108 L30 124 L22 126 M54 108 L58 124 L66 126', 'none', 'stroke-width="5" stroke="#ff8f2e"') + P(`M36 ${top + 18} L36 84 L54 84 L54 ${top + 18} Z`, c) + P('M12 78 Q10 114 45 114 Q80 114 78 78 Q62 66 45 72 Q28 66 12 78 Z', c) + P('M20 84 Q26 102 40 98 M70 84 Q64 102 50 98 M38 76 L45 64 L52 76') + C(45, top + 14, 14, c) + P(`M57 ${top + 10} L74 ${top + 15} L57 ${top + 21} Z`, '#ff8f2e') + C(52, top + 10, 2.5, K, N));
   const Y = '#ffc21a', look = o => rider({ bike: Y, jacket: Y, helmet: Y, box: Y, plate: '29-404', ...o });
   const src = {
     heroRain: look({ jacket: '#4fb8f0', box: '#9adcff', extra: P('M35 40 Q32 6 60 6 Q88 6 85 40 Q60 52 35 40 Z', '#4fb8f0') + shine(44, 14, 14, 8, 4) }),
@@ -121,6 +123,11 @@
     hero,
 
     debt: svg(110, 170, P('M46 118 L30 150 L16 146 M64 118 L78 140 L94 158', 'none', 'stroke-width="13" stroke="#3a4766"') + P('M30 78 Q55 64 80 78 L76 124 L34 124 Z', '#35b5a5') + P('M34 82 L12 62 M76 82 L98 100', 'none', 'stroke-width="10" stroke="#f2c79c"') + R(78, 92, 30, 20, 3, '#54cf7a') + T(93, 107, 13, '$') + C(55, 42, 27, '#2d2a33') + face(55, 50, 22, '#f2c79c', 'open') + P('M31 42 Q55 14 79 42 Q55 30 31 42 Z', '#2d2a33') + P('M84 30 Q92 38 86 44 Q80 38 84 30 Z', '#7cc7f0')),
+    // warning signs for holes in the road, birds and the candy seller seen from behind
+    signGap: sign(P('M30 62 L48 62 L52 70 M90 62 L72 62 L68 72', 'none', 'stroke-width="7"') + P('M52 78 L58 86 M66 80 L62 90', 'none', 'stroke-width="4"')),
+    signFlood: sign(P('M34 64 Q42 56 50 64 Q58 72 66 64 Q74 56 84 64 M30 80 Q38 72 46 80 Q54 88 62 80 Q70 72 88 80', 'none', 'stroke-width="6" stroke="#1c78d0"')),
+    duck: bird('#ffd84a', 26), goose: bird('#fff', 4),
+    candy: rider({ bike: '#e8352c', jacket: '#54cf7a', helmet: '#ff8fbf', box: '#e8352c', plate: '59-KẸO', extra: R(22, 58, 76, 50, 7, '#33415f') + C(42, 78, 13, '#9aa1ad') + C(78, 78, 13, '#9aa1ad') + C(42, 78, 5, K) + C(78, 78, 5, K) + T(60, 104, 13, 'KẸO KÉO', '#ffe08a') }),
     ninja, punk, balloon: roof, tin, car1: car('#f4f6f9', 'VỘI'), car2: car('#5ea9e8', 'MỚI LÁI'), bus, chicken, dog, stools, cart, barrier, uncle, aunties, buffalo, bot, crate, bossHR, bossRent, bossRoller,
   };
   const ring = (x, y, c) => C(x, y, 8.5, c) + C(x, y, 3.5, '#fff6e6', 'stroke-width="2"');
