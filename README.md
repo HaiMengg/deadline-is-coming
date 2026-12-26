@@ -7,6 +7,7 @@ Game màn hình dọc: bạn sinh viên IT ra trường thất nghiệp vì AI, 
 - Kéo ngang để lái. Số tim trên đầu vừa là sức húc vừa là máu: vật cản có số bằng hoặc nhỏ hơn thì húc bay, lớn hơn thì phải né, húc vào là mất gần 1/3 số tim và hư xe.
 - Chọn bảng tim (xanh là +, đỏ là −) để đủ tim phá chốt chặn cuối đường. Thiếu tim hoặc hết tim thì chơi lại đúng level đó.
 - Đèn giao thông: trước đèn có bảng x2 SPEED và /2 SPEED. Chọn x2 thì kịp đèn xanh, chọn /2 thì xe tự dừng chờ hết đèn đỏ trong khi hạn giao vẫn chạy.
+- **Bản thử ở Level 2, "đúng người đúng việc":** thay bảng tim bằng bảng chọn người. Trên đường có ba việc, trước mỗi việc chọn một trong hai người giúp. Đúng người thì đường thông ngay và thêm 2 phút, sai người thì kẹt 9 phút. Mỗi người chỉ giúp một lần mỗi chuyến, nên phải để dành. Mở `index.html?thu=2` để vào thẳng (dùng save riêng). Nội dung nằm ở `CREW`, `JOBS`, `JOB` trong `data.js`; level nào có `crew` và `jobs` thì chạy theo luật này.
 - Bảng tím là đồ theo thời tiết, bảng xanh đậm là đánh đổi: được một thứ, mất một thứ.
 - Tới nơi có ba người đứng chờ: lái vào đúng người đã đặt món, trước hạn.
 - Mỗi level tối đa 3 sao: giao đúng người, đúng giờ, không va chạm. Hết 5 level là tới hạn tiền trọ: thiếu thì có đoạn truyện bị Bà Sáu khóa cửa, phải chạy lại level cũ để kiếm đủ.
