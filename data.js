@@ -116,11 +116,11 @@ window.DATA = {
     buffalo: { req: [10, 99], alive: 1, w: 0.3, dw: 0.78, v: .5, coin: 5, say: ['Bòooo... à không, trâu.'], bye: ['Về ruộng đây!'] },
   },
   OVERTAKE: {
-    punk: { w: .13, dw: .38, say: ['Tránh ra cho người ta bốc đầu!', 'Xe em không có phanh!', 'Ê, đua không?'] },
-    ninja: { w: .14, dw: .38, say: ['Đi chậm thế con!', 'Cô vội đón cháu!'] },
-    car1: { w: 0.27, dw: 0.68, say: ['Bíp bíp! Vợ tui sắp đẻ!', 'Mượn đường tí nha!'] },
-    car2: { w: 0.27, dw: 0.68, say: ['Tui mới lái, né tui ra!', 'Phanh là cái nào ta?'] },
-    bus: { w: 0.31, dw: 0.8, say: ['Hà Nội Hà Nội, lên xe em ơi!', 'Còn chỗ, còn chỗ!'] },
+    punk: { w: .13, dw: .39, say: ['Tránh ra cho người ta bốc đầu!', 'Xe em không có phanh!', 'Ê, đua không?'] },
+    ninja: { w: .14, dw: .39, say: ['Đi chậm thế con!', 'Cô vội đón cháu!'] },
+    car1: { w: 0.24, dw: 0.6, say: ['Bíp bíp! Vợ tui sắp đẻ!', 'Mượn đường tí nha!'] },
+    car2: { w: 0.24, dw: 0.6, say: ['Tui mới lái, né tui ra!', 'Phanh là cái nào ta?'] },
+    bus: { w: 0.24, dw: 0.56, say: ['Hà Nội Hà Nội, lên xe em ơi!', 'Còn chỗ, còn chỗ!'] },
     balloon: { w: .16, dw: .42, say: ['Gạt chân chống kìa em!', 'Bóng này chạy bằng gió!'] },
   },
   // Trade boards: every side gives something (up) and costs something (down), so the right one depends on the moment.
