@@ -12,7 +12,7 @@
   function rng(seed) { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h += 0x6d2b79f5; let t = Math.imul(h ^ h >>> 15, 1 | h); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
   // ---------- save ----------
-  const fresh = () => ({ story: 0, money: 0, level: 1, stars: {}, rent: 0, up: { box: 0, dmg: 0, hat: 0 } }) // level = the furthest one unlocked;
+  const fresh = () => ({ story: 0, money: 0, level: 1, stars: {}, rent: 0, late: 0, up: { box: 0, dmg: 0, hat: 0 } }) // level = the furthest one unlocked;
   let save = fresh();
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) save = { ...save, ...s, up: { ...save.up, ...s.up } }; } catch (e) { /* storage blocked or empty */ }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* storage blocked */ } };
@@ -30,24 +30,23 @@
 
   // ---------- screens ----------
   const show = id => document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id || (id === 'home' && s.id === 'ride'))); // home sits on top of the live street
-  // One heart drawing for the whole game. Text may contain ❤️; it is swapped for this shape on the page and on the canvas.
-  const HEART = 'M0 13C-22 -2 -13 -17 0 -7C13 -17 22 -2 0 13Z';
-  const hearts = html => html.replaceAll('❤️', `<svg class="hrt" viewBox="-18 -17 36 34" role="img" aria-label="tim"><path d="${HEART}" fill="#ff4d4d" stroke="#20242e" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>`);
-  function sheet(html) { $('box').innerHTML = hearts(html); $('sheet').classList.add('on'); $('box').scrollTop = 0; }
+  // Outlined icons used across the game. Text may contain these emoji; they are swapped for the drawings on the page and on the canvas.
+  const ICONS = { '❤️': { d: 'M0 13C-22 -2 -13 -17 0 -7C13 -17 22 -2 0 13Z', c: '#ff4d4d', n: 'tim' }, '🛡️': { d: 'M0 -14C4 -10 9 -9 13 -9C13 3 9 10 0 14C-9 10 -13 3 -13 -9C-9 -9 -4 -10 0 -14Z', c: '#4aa8ff', n: 'khiên' } }, ICON = /(❤️|🛡️)/;
+  const icons = html => html.replace(/❤️|🛡️/g, k => `<svg class="ico" viewBox="-18 -18 36 36" role="img" aria-label="${ICONS[k].n}"><path d="${ICONS[k].d}" fill="${ICONS[k].c}" stroke="#20242e" stroke-width="6" paint-order="stroke" stroke-linejoin="round"/></svg>`);
+  function sheet(html) { $('box').innerHTML = icons(html); $('sheet').classList.add('on'); $('box').scrollTop = 0; }
   const hideSheet = () => $('sheet').classList.remove('on');
 
-  let page = 0;
-  function story(i) {
-    page = i; show('story');
-    $('dots').innerHTML = D.STORY.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
-    $('pic').innerHTML = `<img alt="" src="${A.url(A.story[i])}">`;
-    $('cap').textContent = D.STORY[i];
-    $('next').textContent = i === D.STORY.length - 1 ? 'Mở app Giao Lẹ' : 'Tiếp';
+  // Two reels: the opening, and the one for rent that is due but not paid.
+  const REELS = { intro: { pics: A.story, caps: D.STORY, go: 'Mở app Giao Lẹ', end: () => { save.story = 1; persist(); phone('new'); } }, late: { pics: A.late, caps: D.LATE, go: 'Chạy tiếp kiếm tiền', end: () => { save.late = 1; persist(); home(LAST); } } };
+  let page = 0, reel = REELS.intro;
+  function story(i, name) {
+    if (name) reel = REELS[name]; page = i; R = null; hideSheet(); show('story'); const end = i === reel.caps.length - 1;
+    $('dots').innerHTML = reel.caps.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+    $('pic').innerHTML = `<img alt="" src="${A.url(reel.pics[i])}">`; $('cap').textContent = reel.caps[i]; $('next').textContent = end ? reel.go : 'Tiếp';
   }
-  const endStory = () => { save.story = 1; persist(); phone('new'); };
-  $('next').onclick = () => { beep(520, .06); page < D.STORY.length - 1 ? story(page + 1) : endStory(); };
+  $('next').onclick = () => { beep(520, .06); page < reel.caps.length - 1 ? story(page + 1) : reel.end(); };
   $('pic').onclick = () => $('next').click();
-  $('skip').onclick = endStory;
+  $('skip').onclick = () => reel.end();
 
   // ---------- orders ----------
   function route(r, corners) { // north-up polyline on a unit map, shop -> customer
@@ -78,7 +77,7 @@
     const first = save.level < 2; // the very first visit only shows the road and Play
     $('home').classList.toggle('first', first); $('play').textContent = 'PLAY';
     $('pay').hidden = !!save.rent; $('pay').className = save.money >= D.RENT ? 'ok' : ''; $('pay').innerHTML = `Đóng trọ<b>${cash(D.RENT)}</b>`; // grey until there is enough money
-    $('ups').innerHTML = hearts(Object.entries(D.UP).map(([k, u]) => { const l = save.up[k], p = u.price[l], max = l >= u.max; return `<div class="uc"><b>${u.n}</b><i>${u.i}</i><span>${Array.isArray(u.d) ? u.d[Math.min(l, u.max - 1)] : u.d}</span><button data-up="${k}" ${max || save.money < p ? 'disabled' : ''} aria-label="Mua ${u.n}">${max ? 'Tối đa' : cash(p)}</button></div>`; }).join(''));
+    $('ups').innerHTML = icons(Object.entries(D.UP).map(([k, u]) => { const l = save.up[k], p = u.price[l], max = l >= u.max; return `<div class="uc"><b>${u.n}</b><i>${u.i}</i><span>${Array.isArray(u.d) ? u.d[Math.min(l, u.max - 1)] : u.d}</span><button data-up="${k}" ${max || save.money < p ? 'disabled' : ''} aria-label="Mua ${u.n}">${max ? 'Tối đa' : cash(p)}</button></div>`; }).join(''));
   }
   function phone(t, n) { // the delivery app: only this level's order and the mailbox
     tab = t || tab; R = null; show('phone'); hideSheet(); sel = Math.min(n || sel || save.level, save.level, LAST);
@@ -96,8 +95,8 @@
       drawMap(f.querySelector('canvas'), o, 0);
     } else f.innerHTML = save.level > 1 ? D.MAIL.slice(0, save.level - 1).reverse().map(m => `<article class="card"><h3>${m[0]}</h3><p>${m[1]}</p></article>`).join('') : '<p class="card">Chưa có ai trả lời CV. Qua level 1 rồi quay lại xem nhé.</p>';
   }
-  $('play').onclick = () => { beep(520, .12, 'triangle', .05, 900); tab = 'new'; save.story ? phone('new') : story(0); };
-  $('back').onclick = () => home(); $('pay').onclick = () => payRent(); $('tale').onclick = () => story(0);
+  $('play').onclick = () => { beep(520, .12, 'triangle', .05, 900); tab = 'new'; save.story ? phone('new') : story(0, 'intro'); };
+  $('back').onclick = () => home(); $('pay').onclick = () => payRent(); $('tale').onclick = () => story(0, 'intro');
   $('tabs').onclick = e => { const t = e.target.dataset.t; if (t) { beep(500, .05); phone(t); } };
   $('feed').onclick = e => { const b = e.target.closest('[data-go]'); if (b) startRide(makeLevel(+b.dataset.go)); };
   $('lv').onclick = e => { const b = e.target.closest('button'); if (b) { beep(500, .05); home(+b.dataset.lv); } };
@@ -180,7 +179,7 @@
     beep(180, .3, 'sawtooth', .03, 420);
   }
   let hintT = 0;
-  function hint(t, s = 2) { $('hint').innerHTML = hearts(t); $('hint').classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => $('hint').classList.remove('on'), s * 1000); }
+  function hint(t, s = 2) { $('hint').innerHTML = icons(t); $('hint').classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => $('hint').classList.remove('on'), s * 1000); }
 
   const say = (e, t, d = 1.9) => { if (R.bubbles.length < 2 && !(e.t === 'e' && R.ents.some(g => (g.t === 'gate' || g.t === 'pow' || g.t === 'wall') && g.z > 0 && g.z < 24))) R.bubbles.push({ e, t, d }); };
   const pop = (t, x, z, c = '#fff', y = .5) => R.fx.push({ t, x, z, y, c, a: 0 });
@@ -355,7 +354,7 @@
     t.innerHTML = `<span><small>Bây giờ</small>${clock(o, R.t)}</span><span><small>Giao trước</small>${clock(o, o.time + R.extra)}</span>`; t.classList.toggle('hot', left < 10);
     $('turn').textContent = R.boss ? D.BOSSES[R.o.boss].n : R.next ? (R.next.d < 8 ? 'Đang rẽ ' + (R.next.dir > 0 ? 'phải' : 'trái') : `Rẽ ${R.next.dir > 0 ? 'phải' : 'trái'} · ${meters(R.next.d)} m`) : `Còn ${meters(Math.max(0, o.len - R.dist))} m`;
     $('title').textContent = 'LEVEL ' + o.n;
-    $('hpbox').innerHTML = R.shield ? `<b>🛡️ ${R.shield}</b>` : ''; cv.setAttribute('aria-label', `Đường phố. Còn ${R.pow} tim`);
+    $('hpbox').innerHTML = R.shield ? icons(`<b>🛡️ ${R.shield}</b>`) : ''; cv.setAttribute('aria-label', `Đường phố. Còn ${R.pow} tim`);
     $('fuelBar').style.width = R.fuel * 100 + '%'; $('fuel').className = R.fuel < .25 ? 'low' : R.fuel < .55 ? 'mid' : ''; $('fuel').setAttribute('aria-label', `Bình xăng còn ${Math.round(R.fuel * 100)}%`);
     $('buffs').innerHTML = Object.entries(R.buff).map(([k, v]) => `<span class="${D.BUFFS[k][1] ? '' : 'bad'}">${D.BUFFS[k][0]} · ${Math.ceil(v)}s</span>`).join('');
     $('prog').firstElementChild.style.width = clamp(R.dist / o.len * 100, 0, 100) + '%';
@@ -407,11 +406,11 @@
   function night(n) { // a job reply after every new level, rent after the last one
     const m = D.MAIL[n - 1], end = n >= LAST;
     sheet(`<div class="bh"><span>Hộp thư, 23:58</span></div><div class="in"><h2>${m[0]}</h2><p class="q">${m[1]}</p><button class="btn" id="ok">${end ? 'Có tiếng gõ cửa...' : `Ngủ, mai chạy level ${n + 1}`}</button></div>`);
-    $('ok').onclick = () => end ? payRent() : home(n + 1);
+    $('ok').onclick = () => !end ? home(n + 1) : save.rent || save.money >= D.RENT ? payRent() : story(0, 'late');
   }
   function payRent() { // can be paid early; it falls due after the last level
     const left = LAST - save.level + 1, paid = save.rent || save.money >= D.RENT; if (paid && !save.rent) { save.money -= D.RENT; save.rent = 1; persist(); beep(700, .2, 'triangle', .06, 1200); }
-    sheet(`<div class="in"><img class="cust" alt="" src="${A.url(A.src.bossRent)}"><h2>${paid ? 'Đóng đủ tiền trọ!' : left > 0 ? 'Chưa đủ tiền trọ' : 'Thiếu tiền trọ!'}</h2><p class="q">${paid ? `Bà Sáu: “Giỏi! Vậy mà cô tưởng con trốn rồi.”${left > 0 ? '' : '<br>Bạn đã qua hết 5 level. Chạy lại để gom đủ 3 sao nhé!'}` : left > 0 ? `Còn thiếu ${cash(D.RENT - save.money)}. Hạn đóng: còn ${left} ngày.` : `Bà Sáu: “Thiếu ${cash(D.RENT - save.money)} nữa. Cô cho khất, đừng có trốn!”<br>Chạy lại level cũ để kiếm thêm.`}</p><button class="btn" id="ok">${paid || left > 0 ? 'Về nhà' : 'Con xin cảm ơn cô'}</button></div>`);
+    sheet(`<div class="in"><img class="cust" alt="" src="${A.url(A.src.bossRent)}"><h2>${paid ? 'Đóng đủ tiền trọ!' : left > 0 ? 'Chưa đủ tiền trọ' : 'Thiếu tiền trọ!'}</h2><p class="q">${paid ? `Bà Sáu: “${save.late ? 'Đủ rồi hả? Nè, trả lại cái laptop. Cô có lau bụi giùm đó!' : 'Giỏi! Vậy mà cô tưởng con trốn rồi.'}”${left > 0 ? '' : '<br>Bạn đã qua hết 5 level. Chạy lại để gom đủ 3 sao nhé!'}` : left > 0 ? `Còn thiếu ${cash(D.RENT - save.money)}. Hạn đóng: còn ${left} ngày.` : `Bà Sáu: “Thiếu ${cash(D.RENT - save.money)} nữa. Laptop cô vẫn giữ đó nha!”<br>Chạy lại level cũ để kiếm thêm.`}</p><button class="btn" id="ok">${paid || left > 0 ? 'Về nhà' : 'Con xin cảm ơn cô'}</button></div>`);
     $('ok').onclick = () => home();
   }
 
@@ -430,11 +429,11 @@
     if (o.flash) ctx.filter = 'brightness(1.6)';
     ctx.drawImage(im, -W / 2, -H, W, H); ctx.restore(); return [p[0], p[1] - H, W, H];
   }
-  const heartPath = new Path2D(HEART), HW = 1.02; // HW: width of a heart inside text, in font sizes
-  function heart(x, y, rad) { ctx.save(); ctx.translate(x, y); ctx.scale(rad / 13, rad / 13); ctx.lineJoin = 'round'; ctx.strokeStyle = '#20242e'; ctx.lineWidth = 6; ctx.stroke(heartPath); ctx.fillStyle = '#ff4d4d'; ctx.fill(heartPath); ctx.restore(); }
-  const wide = (t, size) => String(t).split('❤️').reduce((w, p, i) => w + ctx.measureText(p).width + (i ? size * HW : 0), 0); // uses the current font
-  function rich(t, x, y, size, paint) { // centred text with hearts drawn in place
-    let l = x - wide(t, size) / 2; ctx.textAlign = 'left'; String(t).split('❤️').forEach((p, i) => { if (i) { heart(l + size * HW / 2, y - size * .34, size * .4); l += size * HW; } if (p) paint(p, l); l += ctx.measureText(p).width; }); ctx.textAlign = 'center';
+  const HW = 1.02; for (const k in ICONS) ICONS[k].p = new Path2D(ICONS[k].d); // HW: width of an icon inside text, in font sizes
+  function icon(k, x, y, rad) { ctx.save(); ctx.translate(x, y); ctx.scale(rad / 13, rad / 13); ctx.lineJoin = 'round'; ctx.strokeStyle = '#20242e'; ctx.lineWidth = 6; ctx.stroke(ICONS[k].p); ctx.fillStyle = ICONS[k].c; ctx.fill(ICONS[k].p); ctx.restore(); }
+  const wide = (t, size) => String(t).split(ICON).reduce((w, p) => w + (ICONS[p] ? size * HW : ctx.measureText(p).width), 0); // uses the current font
+  function rich(t, x, y, size, paint) { // centred text with the icons drawn in place
+    let l = x - wide(t, size) / 2; ctx.textAlign = 'left'; for (const p of String(t).split(ICON)) { if (ICONS[p]) { icon(p, l + size * HW / 2, y - size * .34, size * .4); l += size * HW; } else if (p) { paint(p, l); l += ctx.measureText(p).width; } } ctx.textAlign = 'center';
   }
   function label(t, x, y, size, fill = '#fff', stroke = '#20242e') {
     ctx.font = `800 ${size}px "Baloo 2",sans-serif`; rich(t, x, y, size, (p, l) => { ctx.lineJoin = 'round'; ctx.lineWidth = size * .28; ctx.strokeStyle = stroke; ctx.strokeText(p, l, y); ctx.fillStyle = fill; ctx.fillText(p, l, y); });
@@ -476,7 +475,7 @@
   function power(n, x, y, size) {
     ctx.font = `800 ${size}px "Baloo 2",sans-serif`; const rad = size * .42, gap = size * .16, w = ctx.measureText(n).width, all = rad * 2 + gap + w; x = clamp(x, all / 2 + 6, cw - all / 2 - 6);
     label(n, x - all / 2 + rad * 2 + gap + w / 2, y, size);
-    heart(x - all / 2 + rad, y - size * .34, rad);
+    icon('❤️', x - all / 2 + rad, y - size * .34, rad);
   }
   function house(k, s, z, B) {
     const id = Math.abs(k * 7 + (s > 0 ? 3 : 0)), a = Math.max(z, -3.6), b = z + B - .25; if (b < -3.4) return;
@@ -493,7 +492,7 @@
     if (e.t === 'e') { const k = D.KINDS[e.k], q = sprite(e.k, e.x, e.z, seen(k.dw, e.z), { flash: e.f > 0, flip: k.walk && Math.cos(R.t * 1.3 + e.ph) < 0 && e.k === 'chicken', rot: k.walk || e.k === 'bot' ? Math.sin(R.t * 8 + e.ph) * .06 : 0 }); if (q && e.k !== 'bot') power(e.req, q[0], q[1] - 2, clamp(q[2] * .38, 18, 34)); }
     else if (e.t === 'over') sprite(e.k, e.x, e.z, D.OVERTAKE[e.k].dw, { rot: Math.cos(R.t * 1.1 + e.ph) * .03 });
     else if (e.t === 'hole') { const p = P(e.x, 0, e.z), w = seen(.42, e.z) * half * p[2]; ctx.fillStyle = '#2b2f3a'; ctx.beginPath(); ctx.ellipse(p[0], p[1], w, w * .34, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#7a93a8'; ctx.beginPath(); ctx.ellipse(p[0], p[1] + w * .06, w * .68, w * .2, 0, 0, TAU); ctx.fill(); }
-    else if (e.t === 'crate') { const q = sprite('crate', e.x, e.z, seen(.5, e.z), { flash: e.f > 0 }); if (q) { if (e.c === 'mend') heart(q[0], q[1] - q[2] * .28, q[2] * .2); else { ctx.font = `${q[2] * .5}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#20242e'; ctx.fillText({ coffee: '☕', helmet: '⛑️' }[e.c], q[0], q[1] - q[2] * .12); } } }
+    else if (e.t === 'crate') { const q = sprite('crate', e.x, e.z, seen(.5, e.z), { flash: e.f > 0 }); if (q) { if (e.c === 'mend') icon('❤️', q[0], q[1] - q[2] * .28, q[2] * .2); else { ctx.font = `${q[2] * .5}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#20242e'; ctx.fillText({ coffee: '☕', helmet: '⛑️' }[e.c], q[0], q[1] - q[2] * .12); } } }
     else if (e.t === 'pad') { // speed boards: x2 on one side, /2 on the other
       [0, 1].forEach(k => {
         const x0 = k ? .03 : -1, p = P(x0, 0, e.z), b = P(x0 + .97, 0, e.z), t = P(x0, .82, e.z), w = b[0] - p[0], h = p[1] - t[1], mine = e.z < 20 && (R.x < 0 ? 0 : 1) === k;

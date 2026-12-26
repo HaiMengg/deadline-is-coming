@@ -134,8 +134,20 @@
     { id: 'non', n: 'Bà Năm Nón Lá', d: 'đội nón lá, áo bà ba tím', o: { shirt: '#a86be0', hat: 'non', hair: '#dfe3ea' } },
   ];
   CUST.forEach(c => { src['c_' + c.id] = customer(c.o); });
+  const door = (x, y, f) => R(x, y, 130, 236, 4, f) + R(x + 16, y + 18, 98, 84, 4, 'none') + R(x + 16, y + 122, 98, 94, 4, 'none');
+  const boxy = (x, y, w, h) => R(x, y, w, h, 4, '#d9a566') + P(`M${x} ${y + h * .3} L${x + w} ${y + h * .3} M${x + w / 2} ${y} L${x + w / 2} ${y + h * .3}`);
+  const late = [ // rent is due and there is not enough money
+    panel(R(-5, -5, 370, 410, 0, '#f2b066', N) + R(-5, 330, 370, 80, 0, '#8d5a2c') + door(24, 94, '#5b8f86') + C(140, 220, 7, '#ffd84a') + [[176, 120, 'RẦM!', 30], [196, 72, 'RẦM!', 40]].map(t => `<text x="${t[0] + 60}" y="${t[1]}" font-family="'Baloo 2',Arial,sans-serif" font-weight="800" font-size="${t[3]}" text-anchor="middle" fill="#e8352c" stroke="#fff" stroke-width="7" paint-order="stroke" transform="rotate(-8 ${t[0]} ${t[1]})">${t[2]}</text>`).join('') +
+      P('M160 170 L182 160 M164 196 L188 196 M160 220 L182 232', 'none', 'stroke-width="5"') + `<g transform="translate(150 150) scale(.88)">${inner(bossRent)}</g>`),
+    panel(R(-5, -5, 370, 410, 0, '#161c3a', N) + R(214, 34, 108, 108, 6, '#0d1228') + C(288, 74, 17, '#ffeeb0', N) + R(-5, 330, 370, 80, 0, '#2c2748') + P('M34 344 Q30 190 150 184 Q270 190 268 344 Z', '#55649c') + P('M70 336 Q76 260 100 226 M210 336 Q216 270 196 230', 'none', 'opacity=".5"') +
+      P('M96 262 Q150 226 204 262 Q204 304 150 306 Q96 304 96 262 Z', '#0d1228') + L(128, 268, 13, 15, '#fff') + L(172, 268, 13, 15, '#fff') + C(131, 271, 5, K, N) + C(175, 271, 5, K, N) + C(286, 336, 60, '#ffe08f', `${N} opacity=".28"`) + `<g transform="rotate(12 286 330)">` + R(266, 296, 40, 70, 7, '#20242e') + R(271, 303, 30, 52, 3, '#ffe08f') + T(286, 326, 13, 'BÀ') + T(286, 342, 13, 'SÁU') + '</g>' + P('M250 300 L238 288 M322 300 L334 288 M286 284 L286 266', 'none', 'stroke="#ffe08f" stroke-width="5"')),
+    panel(R(-5, -5, 370, 410, 0, '#a8d5ec', N) + R(-5, 40, 230, 300, 0, '#f3d9a4') + R(-5, 330, 370, 80, 0, '#9aa1ad') + door(40, 94, '#5b8f86') + P('M20 206 Q105 236 190 206', 'none', 'stroke-width="9" stroke="#6b7280"') + P('M84 214 L84 196 Q105 168 126 196 L126 214', 'none', 'stroke-width="9" stroke="#8a93a3"') + R(74, 212, 62, 50, 8, '#ffc21a') + C(105, 232, 7, K) + P('M105 234 L105 248', 'none', 'stroke-width="6"') +
+      boxy(196, 300, 76, 56) + boxy(206, 256, 56, 44) + R(20, 330, 60, 42, 8, '#c0563f') + P('M38 330 L38 318 L62 318 L62 330') + me(302, 262, 1.02, { mood: 'angry', shirt: '#7a86b8' })),
+    panel(R(-5, -5, 370, 410, 0, '#ffd166', N) + R(-5, 330, 370, 80, 0, '#9aa1ad') + `<g transform="translate(142 104) scale(.95)">${inner(bossRent)}</g>` + `<g transform="rotate(-6 214 262)">` + R(158, 222, 112, 74, 7, '#4a5163') + R(167, 231, 94, 56, 3, '#8fd3ff') + T(214, 266, 22, '&lt;/&gt;') + R(146, 296, 136, 12, 5, '#cfd5de') + '</g>' +
+      me(74, 236, 1.02, { mood: 'open', shirt: '#7a86b8' }) + P('M112 262 L142 250', 'none', 'stroke-width="12" stroke="#f5cfa6"') + P('M24 40 L186 40 L186 98 L112 98 L92 122 L92 98 L24 98 Z', '#fff') + T(105, 64, 16, 'Trả con cái máy') + T(105, 86, 16, 'gửi CV cô ơi!')),
+  ];
   const url = s => s.startsWith('<svg') ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s) : s;
   const img = {};
   for (const k in src) { const i = new Image(); i.src = url(src[k]); img[k] = i; }
-  window.ART = { src, img, url, CUST, story };
+  window.ART = { src, img, url, CUST, story, late };
 }

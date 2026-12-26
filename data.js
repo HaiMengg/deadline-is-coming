@@ -21,6 +21,12 @@ window.DATA = {
     'Mẹ gọi hỏi có cần tiền không. Mình không muốn nhà phải lo thêm.',
     'Thế là: ngày chạy ship, đêm gửi CV. Mở app Giao Lẹ lên, đi làm thôi!',
   ],
+  LATE: [
+    'Tới hạn rồi mà tiền chưa đủ. Rầm! Rầm! Rầm! Bà Sáu tới gõ cửa.',
+    'Mình tắt đèn, trùm mền, giả bộ không có nhà. Xui cái, điện thoại lại reo...',
+    'Sáng ra, cửa có ổ khóa mới. Đồ đạc nằm gọn ngoài hẻm, xếp còn ngăn nắp hơn lúc ở.',
+    'Bà Sáu ôm luôn cái laptop: “Cô giữ làm tin. Gom đủ 💵 300 thì cô trả lại, cho vô ở tiếp!”',
+  ],
   SHOPS: ['Trà sữa Trân Châu Lậu', 'Bún bò Dì Ghẻ', 'Cơm tấm Sà Bì', 'Hoa tươi Héo Tình', 'Tạp hóa Cô Hai', 'Gà rán Chạy Bộ', 'Nhà sách Mọt', 'Phở Không Bò', 'Chè Bốn Mùa Mưa'],
   ITEMS: ['Trà sữa (6 cốc)', 'Bún bò không bún', 'Cơm tấm thêm bì', 'Lẵng hoa xin lỗi vợ', 'Thùng mì tôm', 'Gà rán size mẹ', 'Sách “Học code 24 giờ”', 'Phở nhiều hành', 'Chè thập cẩm'],
   STREETS: ['Hẻm 404', 'Đường Lắng', 'Ngõ Cụt', 'Phố Hàng Hẹn', 'Đường Ổ Gà', 'Phố Kẹt Xe', 'Đường Deadline', 'Ngõ Gió Lùa'],
