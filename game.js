@@ -188,7 +188,7 @@
     R.slow = 1.2; R.hits++; const lost = bump(); R.pow -= lost; beep(150, .22, 'sawtooth', .06, 70); pop(`−${lost} ❤️`, R.x, 0, '#ffb3a8', .95);
     if (why) hint(why, 1.8);
     if (R.pow <= 0) { hudAt = 0; hud(); return finish(false); }
-    say({ x: R.x, z: 0, h: .775 }, OUCH[R.hits % OUCH.length], 1.4);
+    say({ x: R.x, z: 0, h: .695 }, OUCH[R.hits % OUCH.length], 1.4);
   }
   function board(q, wx) {
     const b = D.BOARDS[q.k];
@@ -253,15 +253,15 @@
       if (lamp.go > 0) lamp.go -= dt; else if (lamp.stop > 0) { lamp.stop -= dt; if (lamp.stop <= 0 && lamp.held) { hint('Đèn xanh rồi, đi thôi!', 1.4); beep(660, .15, 'triangle', .06, 990); } }
       if (lamp.go <= 0 && lamp.stop > 0 && lamp.z < 7) {
         delete R.buff.boost; sp = lamp.z < 2 ? 0 : sp * clamp((lamp.z - 1) / 6, .12, 1);
-        if (!lamp.held) { lamp.held = 1; hint('Đèn đỏ! Chờ xíu nha.', 2.4); beep(300, .25, 'triangle', .05, 200); say({ x: R.x, z: 0, h: .775 }, pick(Math.random, ['Đèn này dài hơn sprint!', 'Trễ giờ cũng không vượt đèn!', 'Đứng chờ, tranh thủ check mail...']), 2.4); }
+        if (!lamp.held) { lamp.held = 1; hint('Đèn đỏ! Chờ xíu nha.', 2.4); beep(300, .25, 'triangle', .05, 200); say({ x: R.x, z: 0, h: .695 }, pick(Math.random, ['Đèn này dài hơn sprint!', 'Trễ giờ cũng không vượt đèn!', 'Đứng chờ, tranh thủ check mail...']), 2.4); }
       }
     }
     if (R.flash > 0) R.flash -= dt * 1.5;
-    if (R.buff.sick || R.buff.sun || R.buff.cold) { if ((R.cough -= dt) <= 0) { R.cough = 3.4; say({ x: R.x, z: 0, h: .775 }, pick(Math.random, D.WEATHER[R.o.wx].moan), 1.5); beep(700, .12, 'sawtooth', .03, 200); } }
+    if (R.buff.sick || R.buff.sun || R.buff.cold) { if ((R.cough -= dt) <= 0) { R.cough = 3.4; say({ x: R.x, z: 0, h: .695 }, pick(Math.random, D.WEATHER[R.o.wx].moan), 1.5); beep(700, .12, 'sawtooth', .03, 200); } }
     for (const k in R.buff) if ((R.buff[k] -= dt) <= 0) delete R.buff[k];
     R.sp = sp; R.scroll += sp * dt; if (!held) R.dist += sp * dt;
     if (!held && R.fuel > 0) { R.fuel -= sp * dt / TANK; if (R.fuel <= 0) { R.fuel = 0; R.cough = .5; hint('Hết xăng! Dắt bộ thôi...', 3); beep(200, .7, 'sawtooth', .05, 50); } }
-    if (!R.fuel && (R.cough -= dt) <= 0) { R.cough = 3.6; say({ x: R.x, z: 0, h: .775 }, pick(Math.random, ['Dắt bộ cho khỏe chân!', 'Biết vậy đổ xăng...', 'Xe ơi, cố lên xe!']), 1.6); }
+    if (!R.fuel && (R.cough -= dt) <= 0) { R.cough = 3.6; say({ x: R.x, z: 0, h: .695 }, pick(Math.random, ['Dắt bộ cho khỏe chân!', 'Biết vậy đổ xăng...', 'Xe ơi, cố lên xe!']), 1.6); }
     const px = R.x; R.x += (R.tx - R.x) * Math.min(1, dt * 16);
     const vx = (R.x - px) / dt;
     R.dx += (clamp(vx * .09, -.22, .22) - R.dx) * Math.min(1, dt * 10);
@@ -313,7 +313,7 @@
       } else if (e.t === 'hole') { e.z -= R.sp * dt; if (!e.hit && Math.abs(e.x - R.x) < .42 && Math.abs(e.z) < .5) { e.hit = 1; R.slow = 1; R.coins = Math.max(0, R.coins - 1); hint('Ổ gà! Xóc rớt 💵 −1', 1.5); beep(120, .15, 'square', .05); } }
       else if (e.t === 'light') {
         e.z -= R.sp * dt;
-        if (e.z < .3 && !e.past) { e.past = 1; if (!e.held) { R.bubbles = []; say({ get x() { return R.x; }, z: 0, h: .775 }, pick(Math.random, D.PHEW), 1.7); beep(700, .14, 'triangle', .05, 1200); } } // made the green
+        if (e.z < .3 && !e.past) { e.past = 1; if (!e.held) { R.bubbles = []; say({ get x() { return R.x; }, z: 0, h: .695 }, pick(Math.random, D.PHEW), 1.7); beep(700, .14, 'triangle', .05, 1200); } } // made the green
       }
       else if (e.t === 'pad') { e.z -= R.sp * dt; if (e.z < .1) { e.dead = 1; const up = (R.x < 0 ? 0 : 1) === e.fast; for (const b of ['jam', 'speed', 'boost', 'half']) delete R.buff[b]; R.buff[up ? 'boost' : 'half'] = 3.4; if (up) { const l = R.ents.find(q => q.t === 'light' && q.z > 1), next = R.ev.find(q => q.t === 'light'); if (l) l.go = Math.max(l.go, 5.2); else if (next) next.go = 7; } hint(up ? 'x2 SPEED! Vượt kịp đèn xanh nào!' : '/2 SPEED! Chậm như rùa...', 2); beep(400, .4, 'sawtooth', .04, up ? 1400 : 120); } }
       else if (e.t === 'gate') { e.z -= R.sp * dt; if (e.z < .1) { e.dead = 1; board(e.g[R.x < 0 ? 0 : 1], e.wx); } }
@@ -384,7 +384,7 @@
     }
     const o = R.o, late = Math.max(0, R.t - o.time - R.extra), right = R.got === o.cust, first = o.n >= save.level, rows = [], face = `<img class="cust" alt="" src="${A.url(A.src['c_' + R.got])}">`;
     const title = !right ? 'Giao nhầm người!' : late > 0 ? `Giao muộn ${mins(late)}` : 'Giao đúng hẹn!', who = A.CUST.find(q => q.id === R.got), talk = pick(Math.random, D.TALK[R.got][!right ? 'wrong' : late > 0 ? 'late' : 'ok']), line = `${who.n}: “${talk[0]}”<br>Mình: “${talk[1]}”`;
-    const chat = [[{ x: (R.end.ids.indexOf(R.got) - 1) * .66, z: R.end.z + .5, h: .82 }, talk[0]], [{ x: R.x, z: 0, h: .775 }, talk[1]]], stars = right ? 1 + (late ? 0 : 1) + (R.hits ? 0 : 1) : 0;
+    const chat = [[{ x: (R.end.ids.indexOf(R.got) - 1) * .66, z: R.end.z + .5, h: .82 }, talk[0]], [{ x: R.x, z: 0, h: .695 }, talk[1]]], stars = right ? 1 + (late ? 0 : 1) + (R.hits ? 0 : 1) : 0;
     if (right) {
       const pay = first ? o.pay : Math.round(o.pay / 2); rows.push([first ? 'Phí ship' : 'Phí ship (chạy lại)', pay]);
       if (Math.round(R.coins)) rows.push([R.coins > 0 ? 'Nhặt dọc đường' : 'Tiêu dọc đường', Math.round(R.coins)]);
@@ -462,7 +462,7 @@
     // zebra crossings and potholes lie flat on the road: painted first, so they never cover the rider
     for (const e of R.ents) if (e.t === 'light' && e.z > -3.6) { ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); for (let x = -.94; x < .9; x += .27) strip(x, x + .15, e.z + .5, e.z + 1.7, '#eef0f4'); strip(-1, 1, e.z, e.z + .16, '#eef0f4'); ctx.globalAlpha = 1; }
     for (const e of R.ents) if (e.z > -3.6) list.push({ z: e.t === 'hole' ? 99 : e.z, f: () => { ctx.save(); ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); ent(e); ctx.restore(); } });
-    list.push({ z: 0, f: () => { if (R.inv > 0 && R.state === 'ride' && Math.floor(R.t * 14) % 2) return; const q = sprite('hero' + R.wear, R.x, 0, .4, { rot: R.dx + (reduce ? 0 : Math.sin(R.t * 22) * .008), y: reduce ? 0 : Math.abs(Math.sin(R.t * 17)) * .012 }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } } });
+    list.push({ z: 0, f: () => { if (R.inv > 0 && R.state === 'ride' && Math.floor(R.t * 14) % 2) return; const q = sprite('hero' + R.wear, R.x, 0, .35, { rot: R.dx + (reduce ? 0 : Math.sin(R.t * 22) * .008), y: reduce ? 0 : Math.abs(Math.sin(R.t * 17)) * .012 }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } } });
     for (const f of R.fx) if (f.img) list.push({ z: f.z, f: () => sprite(f.img, f.x, f.z, f.dw || .36, { rot: f.soft ? 0 : f.fly * f.a * 7, piv: .5, y: Math.sin(Math.min(1, f.a) * Math.PI) * (f.soft ? .18 : .7), alpha: 1 - Math.max(0, f.a - .7) * 2.4, shadow: 0 }) });
     tops = []; list.sort((a, b) => b.z - a.z).forEach(q => { if (q.z > -3.6) q.f(); }); tops.forEach(f => f());
     // destination pin on the horizon
@@ -470,7 +470,7 @@
     for (const f of R.fx) if (f.t) { const p = P(f.x, f.y + f.a * .5, Math.max(-.5, f.z)); ctx.globalAlpha = clamp(2.2 - f.a * 2, 0, 1); label(f.t, clamp(p[0], 60, cw - 60), p[1], clamp(30 * p[2], 14, 24), f.c); ctx.globalAlpha = 1; }
     if (R.buff.broken) for (let i = 0; i < 4; i++) { const k = reduce ? i / 4 : (R.t * .9 + i / 4) % 1, p = P(R.x + Math.sin(i * 5) * .07, .12 + k * .5, -.3); ctx.fillStyle = `rgba(60,64,76,${.6 * (1 - k)})`; ctx.beginPath(); ctx.arc(p[0], p[1], 7 + k * 15, 0, TAU); ctx.fill(); }
     R.bubbles.forEach(bubble);
-    if (R.state !== 'home') { const lead = P(R.x, .7, 0); power(R.pow, lead[0], lead[1] + 7, 32); }
+    if (R.state !== 'home') { const lead = P(R.x, .62, 0); power(R.pow, lead[0], lead[1] + 7, 32); }
     if (R.sky === 'rain' && !reduce) { ctx.strokeStyle = 'rgba(235,245,255,.4)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 46; i++) { const x = (i * 97.3 + R.t * 60) % (cw + 40), y = (i * 53.7 + R.t * 760) % ch; ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 17); } ctx.stroke(); }
     if (R.sky === 'heat') { const sx = cw * .78, sy = hy * .52; ctx.fillStyle = 'rgba(255,250,210,.35)'; ctx.beginPath(); ctx.arc(sx, sy, 48 + (reduce ? 0 : Math.sin(R.t * 3) * 4), 0, TAU); ctx.fill(); ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(sx, sy, 28, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,170,40,.13)'; ctx.fillRect(-9, 0, cw + 18, ch); }
     if (R.sky === 'cold') { ctx.fillStyle = 'rgba(215,232,245,.2)'; ctx.fillRect(-9, 0, cw + 18, ch); if (!reduce) { ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2; for (let i = 0; i < 9; i++) { const x = (i * 143 + R.t * 330) % (cw + 200) - 100, y = ch * (.2 + (i * 37 % 60) / 100); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 30, y - 9, x + 64, y); ctx.stroke(); } } }
