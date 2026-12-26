@@ -459,8 +459,9 @@
   }
   function hpBar(x, y, w, f) { ctx.fillStyle = '#20242e'; ctx.fillRect(x - w / 2 - 2, y - 9, w + 4, 8); ctx.fillStyle = '#ff5a4a'; ctx.fillRect(x - w / 2, y - 7, w * clamp(f, 0, 1), 4); }
 
-  function cloud(x, y, r, d) { // one outline made of overlapping lumps, filled once so the lumps never show through
-    ctx.beginPath(); for (const [a, b, c] of [[-.95, .15, .55], [-.3, -.35, .75], [.5, -.1, .62], [1.05, .25, .42], [.1, .25, .6]]) { const cx = x + a * r * d, cy = y + b * r; ctx.moveTo(cx + c * r, cy); ctx.arc(cx, cy, c * r, 0, TAU); } ctx.fill();
+  function cloud(x, y, r, turn) { // a round puff with a bumpy edge: one outline, filled once so the lumps never show through
+    ctx.beginPath(); ctx.arc(x, y, r * .85, 0, TAU);
+    for (let i = 0; i < 6; i++) { const a = turn + i * TAU / 6, cx = x + Math.cos(a) * r * .72, cy = y + Math.sin(a) * r * .72, c = r * (i % 2 ? .5 : .43); ctx.moveTo(cx + c, cy); ctx.arc(cx, cy, c, 0, TAU); } ctx.fill();
   }
 
   function draw() {
@@ -482,7 +483,7 @@
     for (const e of R.ents) if (e.t === 'light' && e.z > -3.6) { ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); for (let x = -.94; x < .9; x += .27) strip(x, x + .15, e.z + .5, e.z + 1.7, '#eef0f4'); strip(-1, 1, e.z, e.z + .16, '#eef0f4'); ctx.globalAlpha = 1; }
     for (const e of R.ents) if (e.z > -3.6) list.push({ z: e.t === 'hole' ? 99 : e.z, f: () => { ctx.save(); ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); ent(e); ctx.restore(); } });
     list.push({ z: 0, f: () => { const q = sprite('hero' + R.wear, R.x, 0, .35, { rot: R.dx + (reduce ? 0 : Math.sin(R.sway) * .012), sq: reduce ? 0 : Math.sin(R.sway * 2) * .012, alpha: R.inv > 0 && R.state === 'ride' ? .7 + .3 * Math.cos(R.inv * 20) : 1 }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } } });
-    list.push({ z: -.02, f: () => { for (const q of R.puffs) { const p = P(q.x, .1 + q.a * .03, q.z); ctx.fillStyle = `rgba(240,243,248,${.75 * (1 - q.a) * Math.min(1, q.a * 8)})`; cloud(p[0], p[1], half * p[2] * (.024 + q.a * .046) * q.r, q.v < 0 ? -1 : 1); } } });
+    list.push({ z: -.02, f: () => { for (const q of R.puffs) { const p = P(q.x, .1 + q.a * .03, q.z); ctx.fillStyle = `rgba(240,243,248,${.75 * (1 - q.a) * Math.min(1, q.a * 8)})`; cloud(p[0], p[1], half * p[2] * (.024 + q.a * .046) * q.r, q.v * 20); } } });
     for (const f of R.fx) if (f.burst) list.push({ z: f.z - .1, f: () => burst(f) });
     for (const f of R.fx) if (f.img) list.push({ z: f.z, f: () => sprite(f.img, f.x, f.z, f.dw || .36, { rot: f.soft ? 0 : f.fly * f.a * 7, piv: .5, y: Math.sin(Math.min(1, f.a) * Math.PI) * (f.soft ? .18 : .7), alpha: 1 - Math.max(0, f.a - .7) * 2.4, shadow: 0 }) });
     tops = []; list.sort((a, b) => b.z - a.z).forEach(q => { if (q.z > -3.6) q.f(); }); tops.forEach(f => f());
