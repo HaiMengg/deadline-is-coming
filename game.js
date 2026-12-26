@@ -65,14 +65,17 @@
     const r = rng('mix' + roll), J = D.JOBS, shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     if (o.crew) {
       const strong = k => J[k].ok[0] === 'gym', tempt = k => !strong(k) && J[k].ok.includes('gym'), how = i => J[set[i]].how; let set;
-      do set = shuffle(o.crew.map(id => pick(r, Object.keys(J).filter(k => J[k].ok[0] === id)))); // one job made for each person
+      const alone = !o.two && o.stops.job.length === o.jobN; // every stop is a single job
+      do set = shuffle(o.crew.map(id => pick(r, Object.keys(J).filter(k => J[k].ok[0] === id)))).slice(0, o.jobN); // each job made for a different person
       while (new Set(set.map(k => J[k].img)).size < set.length || !set.some(k => J[k].twist) || J[set[0]].twist // no two alike, at least one twist, never first
-        || !how(0) || !how(1) || how(0) === how(1) || how(2) || how(3) // the first two act in different ways, the last two block half the road each
+        || !how(0) || (alone ? new Set(set.map(k => J[k].how)).size < set.length // singles all act in different ways
+          : !how(1) || how(0) === how(1) || how(2) || how(3)) // the first two act in different ways, the last two block half the road each
         || !(g => g > 0 && tempt(set[g === 1 ? 0 : 1]))(set.findIndex(strong))); // the strong man could do the job right before the one that needs him, and would still be resting
-      o.jobs = set; o.ways = r() < .5 ? ['up', 'down'] : ['down', 'up'];
+      o.jobs = set;
+      if (o.ways) { o.ways = r() < .5 ? ['up', 'down'] : ['down', 'up'];
       // who opens each side route: nobody who could do the obstacle; for the last one rather the person from the first stop, who has rested by then
       const can = ks => o.crew.filter(id => !ks.some(k => J[k].ok.includes(id))), first = J[set[0]].ok[0], late = can(set.slice(2));
-      o.locks = [pick(r, can([set[1]]).filter(id => id !== first)), late.includes(first) ? first : pick(r, late)];
+      o.locks = [pick(r, can([set[1]]).filter(id => id !== first)), late.includes(first) ? first : pick(r, late)]; }
     }
     if (o.hidden) { const c = shuffle(Object.keys(D.PROFILE)); o.cust = c[0]; o.others = c.slice(1, 3); }
     return o;
@@ -103,7 +106,7 @@
   const rest = id => !away(id) ? '' : R.used[id] === Infinity ? 'đang giúp' : `nghỉ ${Math.ceil(R.used[id] - R.t)} phút`;
   function crewCard(o, off = () => '', did = []) { // the jobs on the way, in order, and who can help
     const face = (id, k) => `<i style="background-image:url(&quot;${A.url(A.src[k + id]).replace(/'/g, '%27')}&quot;)"></i>`;
-    return `<div class="crew"><small>Việc trên đường</small><ol class="four">${o.jobs.map((k, i) => `<li class="${did.includes(k) ? 'off' : ''}">${face(D.JOBS[k].img, '')}<b>${D.JOBS[k].n}</b>${i > 1 ? '<em>cùng lúc</em>' : ''}</li>`).join('')}</ol><p class="ways">Đường tránh: ${o.ways.map((w, i) => `<b>${D.WAYS[w].n.toLowerCase()}</b> trước ${i ? 'hai việc cuối' : 'việc thứ hai'} (${D.LOCKS[o.locks[i]].n})`).join(', ')}. Mở cổng mới vô được.</p>
+    return `<div class="crew"><small>Việc trên đường</small><ol${o.jobs.length > 3 ? ' class="four"' : ''}>${o.jobs.map((k, i) => `<li class="${did.includes(k) ? 'off' : ''}">${face(D.JOBS[k].img, '')}<b>${D.JOBS[k].n}</b>${o.two && i > 1 ? '<em>cùng lúc</em>' : ''}</li>`).join('')}</ol>${!o.ways ? '' : `<p class="ways">Đường tránh: ${o.ways.map((w, i) => `<b>${D.WAYS[w].n.toLowerCase()}</b> trước ${i ? 'hai việc cuối' : 'việc thứ hai'} (${D.LOCKS[o.locks[i]].n})`).join(', ')}. Mở cổng mới vô được.</p>`}
       <small>Người giúp, làm xong thì nghỉ ${D.JOB.rest} phút</small><ul class="four">${o.crew.map(id => `<li class="${off(id) ? 'off' : ''}">${face(id, 'c_')}<b>${D.CREW[id].n}</b><span>${off(id) || D.CREW[id].skill}</span></li>`).join('')}</ul></div>`;
   }
   function phone(n) { // the delivery app: only this level's order
@@ -169,13 +172,13 @@
   // Every obstacle needs a strength (req): strong enough drives it off the road, otherwise it has to be dodged.
   const kindFor = (r, o, req) => { const fit = o.kinds.filter(k => D.KINDS[k].req[0] <= req && req <= D.KINDS[k].req[1]); return pick(r, fit.length ? fit : o.kinds); };
   function plan(o) {
-    const r = rng(o.id + 'plan'), ev = [], L = o.len, pz = o.crew ? { jobs: o.jobs, g: [], best: [], need: 0 } : puzzle(o), mid = .43 * L;
-    const spots = o.crew ? [[.18, 'job'], [.56, 'job'], o.crate && [.62, 'crate'], [.79, 'job']] : [[.13, 'pow'], [.28, 'pow'], o.gate && [.43, 'gate'], [.58, 'pow'], o.crate && [.665, 'crate'], [.75, 'wall']];
+    const r = rng(o.id + 'plan'), ev = [], L = o.len, pz = o.crew ? { jobs: o.jobs, g: [], best: [], need: 0 } : puzzle(o), st = o.stops || {}, mid = (st.gate || .43) * L;
+    const spots = o.crew ? [...st.job.map(s => [s, 'job']), o.gate && [st.gate, 'gate'], o.crate && [st.crate, 'crate']] : [[.13, 'pow'], [.28, 'pow'], o.gate && [.43, 'gate'], [.58, 'pow'], o.crate && [.665, 'crate'], [.75, 'wall']];
     const fixed = spots.filter(Boolean).map(f => ({ s: f[0] * L, t: f[1] })).concat(o.lights.flatMap(p => [{ s: p, t: 'pad', x: r() < .5 ? 0 : 1 }, { s: p + 34, t: 'light' }])).sort((a, b) => a.s - b.s);
     // keep a clear stretch around boards so there is time to choose a side, then dodge
     const CLEAR = { job: [D.JOB.see, 8], gate: [12, 15], pow: [12, 15], crate: [9, 10], wall: [13, 14], pad: [9, 34], light: [0, 8] }, free = x => { for (const f of fixed) if (x > f.s - CLEAR[f.t][0] && x < f.s + CLEAR[f.t][1]) return f.s + CLEAR[f.t][1]; return x; };
     let nth = 0; fixed.forEach(f => ev.push({ s: f.s, t: f.t, x: f.x, wx: f.t === 'gate' && o.wx, low: f.t === 'gate' && o.low, g: f.t === 'pow' ? pz.g[nth++] : null }));
-    ev.filter(e => e.t === 'job').forEach((e, i, all) => { e.k = i < all.length - 1 ? [o.jobs[i]] : o.jobs.slice(i); e.way = i ? o.ways[i - 1] : null; e.lock = i ? o.locks[i - 1] : null; });
+    ev.filter(e => e.t === 'job').forEach((e, i, all) => { e.k = i < all.length - 1 ? [o.jobs[i]] : o.jobs.slice(i); if (i && o.ways) { e.way = o.ways[i - 1]; e.lock = o.locks[i - 1]; } });
     if (o.wx) ev.push({ s: mid - 64, t: 'wx' });
     const boards = fixed.filter(f => f.t === 'pow'), power = x => runPath(pz.g, pz.best.slice(0, boards.filter(b => b.s < x).length), HP(o));
     let s = 26;
@@ -380,7 +383,7 @@
     // at most two obstacles ahead: the next one shows up once an earlier one is behind
     const solid = { e: 1, hole: 1, crate: 1, wall: 1, horde: 1 }, ahead = () => new Set(R.ents.filter(e => !e.dead && (solid[e.t] ? e.z > -.5 : e.t === 'over' && e.z > -1 && e.z < 22)).map(e => e.gid || e)).size;
     R.ev = R.ev.filter(e => {
-      if (e.t === 'over' || e.t === 'wx') { if (e.s > R.dist) return true; if (e.t === 'over' && (R.way || ahead() > 1)) return e.s > R.dist - 12; spawn(e); return false; }
+      if (e.t === 'over' || e.t === 'wx') { if (e.s > R.dist) return true; if (e.t === 'over' && (R.way || jobs().length || ahead() > 1)) return e.s > R.dist - 12; spawn(e); return false; }
       const own = e.t === 'horde' ? D.KINDS.bot.v : e.t === 'e' ? D.KINDS[e.k].v : 0, z = (e.s - R.dist) * (1 - own / KV);
       if (e.t === 'job' && z > D.JOB.see) return true;
       if (held || z > FAR || (solid[e.t] && z > (e.t === 'wall' ? 24 : 14) && ahead() > 1)) return true;
