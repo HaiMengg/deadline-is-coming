@@ -32,7 +32,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3,.d{font-family:"Baloo 2",system-ui,sans-serif;font-
 #phone{background:var(--paper)}
 #ph{background:var(--or);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 18px 0}
 #ph .r{display:flex;justify-content:space-between;align-items:center}
-#ph .d{font-size:24px}#cash{font:800 20px "Baloo 2"}
+#ph .d{font-size:24px}#pnow{font:800 22px "Baloo 2"}#pnow small{font:600 13px "Be Vietnam Pro",sans-serif}
 #rent{margin:8px 0 6px;font-size:14px;font-weight:600}
 .bar{height:8px;border-radius:4px;background:rgba(0,0,0,.22);overflow:hidden}.bar i{display:block;height:100%;background:#fff;border-radius:4px}
 #tabs{display:flex;margin-top:8px}#tabs button{flex:1;min-height:46px;font-weight:700;border-bottom:4px solid transparent;opacity:.85}#tabs button.on{border-color:#fff;opacity:1}
@@ -94,7 +94,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3,.d{font-family:"Baloo 2",system-ui,sans-serif;font-
 <div id="app">
   <section id="story" class="scr"><header><div id="dots"></div><button id="skip">Bỏ qua</button></header><div id="pic"></div><p id="cap" aria-live="polite"></p><button class="btn" id="next">Tiếp</button></section>
   <section id="phone" class="scr">
-    <div id="ph"><div class="r"><span class="l"><button id="back" aria-label="Về màn hình chính"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button><span class="d">Giao Lẹ</span></span><span id="cash"></span></div><p id="rent"></p><div class="bar"><i id="rentBar"></i></div>
+    <div id="ph"><div class="r"><span class="l"><button id="back" aria-label="Về màn hình chính"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button><span class="d">Giao Lẹ</span></span><span id="pnow"></span></div><p id="rent"></p><div class="bar"><i id="rentBar"></i></div>
       <div id="tabs"><button data-t="new">Đơn hàng</button><button data-t="mail">Hộp thư</button></div></div>
     <div id="feed"></div>
   </section>

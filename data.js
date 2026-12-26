@@ -82,7 +82,7 @@ window.DATA = {
   },
   UP: {
     box: { i: '💊', n: 'Vitamin', d: '+1 ❤️ lúc đầu', price: [40, 80], max: 2 },
-    dmg: { i: '💪', n: 'Tập gym', d: 'Va ít mất ❤️', price: [50, 90], max: 2 },
+    dmg: { i: '💪', n: 'Tập gym', d: 'Đụng mất ít ❤️', price: [50, 90], max: 2 },
     hat: { i: '⛑️', n: 'Mũ xịn', d: 'Đỡ 1 cú va', price: [60], max: 1 },
   },
   MAIL: [

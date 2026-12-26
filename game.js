@@ -83,7 +83,7 @@
   function phone(t, n) { // the delivery app: only this level's order and the mailbox
     tab = t || tab; R = null; show('phone'); hideSheet(); sel = Math.min(n || sel || save.level, save.level, LAST);
     const left = LAST - save.level + 1;
-    $('cash').textContent = cash(save.money);
+    $('pnow').innerHTML = `<small>Bây giờ</small> ${clock(D.LEVELS[sel - 1], 0)}`; // the hour this order comes in
     $('rent').textContent = save.rent ? 'Tiền trọ đã đóng đủ!' : `Đóng trọ ${cash(save.money)}/${D.RENT} · ${left > 0 ? `còn ${left} ngày` : 'tới hạn rồi!'}`;
     $('rentBar').style.width = (save.rent ? 100 : clamp(save.money / D.RENT * 100, 0, 100)) + '%';
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
