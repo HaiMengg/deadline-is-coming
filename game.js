@@ -435,7 +435,8 @@
 
   // ---------- ride: drawing ----------
   const SKY = { day: ['#5db4ee', '#d5f0ff', '#8fb9d9', '#6c727f'], dusk: ['#f07f5a', '#ffd9a0', '#b9718f', '#6a6678'], rain: ['#7d93a8', '#c3ced8', '#8898a8', '#575f6d'], heat: ['#ff9d2e', '#ffeeb0', '#e3a35c', '#857a74'], cold: ['#9fb4c6', '#e9f0f4', '#a3b4c4', '#69737f'], night: ['#1b2350', '#55508f', '#333a6e', '#444a5e'] };
-  const HOUSE = ['#f2d3a0', '#e9a48c', '#a9cfc3', '#f3e3b8', '#b9c6e6', '#e8b7c4'], AWN = ['#e8453a', '#2f8fd8', '#2fa866', '#f2a01c'];
+  // old Saigon shophouses: faded walls [face, trim, end wall], louvred shutters, tin awnings
+  const HOUSE = [['#f3cb72', '#fdeab8', '#b8975a'], ['#eebb62', '#fbe2a6', '#b08a4c'], ['#f5dca0', '#fff3d2', '#b9a274'], ['#e8b38a', '#fbdcc0', '#ab8163'], ['#c9d8b6', '#eaf2dc', '#94a184'], ['#f1c981', '#fdebc4', '#b5935c']], SHUT = [['#3f8f78', '#2f7462'], ['#4a86a0', '#386b82'], ['#3f8f78', '#2f7462'], ['#96603c', '#784a2c']], AWN = [['#cf5f45', '#b34c36'], ['#4f978a', '#3e7d72'], ['#c4523c', '#a8422f'], ['#dd9445', '#c07a30']];
   let hy, py, half;
   const sc = z => CAM / (CAM + z);
   function P(x, y, z) { const s = sc(z), b = R.bend * (1 - s) * (1 - s) * cw * .55; return [cw / 2 + b + (x - R.x * .16 * 1) * half * s, hy + (py - hy) * s - y * half * s, s]; }
@@ -459,18 +460,18 @@
   }
   function hpBar(x, y, w, f) { ctx.fillStyle = '#20242e'; ctx.fillRect(x - w / 2 - 2, y - 9, w + 4, 8); ctx.fillStyle = '#ff5a4a'; ctx.fillRect(x - w / 2, y - 7, w * clamp(f, 0, 1), 4); }
 
-  // Vietnamese flags on the pavement: flat colours like the houses, flying away from the road so they never cover it
+  // Vietnamese flags on slanted poles fixed to the house fronts; the cloth hangs over the pavement, never over the road
   const STAR = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? .115 : .3; return [Math.cos(a) * q, Math.sin(a) * q]; });
   function flag(s, z, k) {
-    const p = P(s * 1.3, 0, z), u = half * p[2], top = p[1] - u * 1.62, w = Math.max(1.2, u * .028), H = u * .32, W = H * 1.5, t = reduce ? k : R.t * 4 + k * 2;
-    const at = (a, b) => [p[0] + s * a * W, top + u * .05 + b * H + H * (a * .22 + Math.sin(a * 5.5 - t) * .09 * a)]; // a: along the cloth, b: down it
-    ctx.fillStyle = 'rgba(20,24,34,.18)'; ctx.beginPath(); ctx.ellipse(p[0], p[1], w * 2.6, w, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#e9edf2'; ctx.fillRect(p[0] - w / 2, top, w, p[1] - top); ctx.fillStyle = '#a9b3c1'; ctx.fillRect(p[0] + w * .1, top, w * .4, p[1] - top);
-    const shape = (pts, c) => { ctx.fillStyle = c; ctx.beginPath(); pts.forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](...q)); ctx.closePath(); ctx.fill(); }, n = 10, row = b => Array.from({ length: n + 1 }, (_, i) => at(i / n, b));
-    shape([...row(0), ...row(1).reverse()], '#e3312a');
-    const fold = clamp(t / 5.5 % (TAU / 5.5), 0, 1.2); if (fold < .86) shape([at(fold, 0), at(fold + .14, 0), at(fold + .14, 1), at(fold, 1)], 'rgba(120,10,20,.16)'); // a soft fold running along the cloth
-    shape(STAR.map(([x, y]) => at(.5 + x / 1.5, .5 + y)), '#ffd92e');
-    ctx.fillStyle = '#ffd92e'; ctx.beginPath(); ctx.arc(p[0], top, w * 1.05, 0, TAU); ctx.fill();
+    const wall = P(s * 1.72, .68, z), tip = P(s * 1.21, 1.07, z), u = half * wall[2], w = Math.max(1, u * .024), dx = wall[0] - tip[0], dy = wall[1] - tip[1], t = reduce ? k : R.t * 2.6 + k * 2;
+    if (Math.min(wall[0], tip[0]) > cw + u * .2 || Math.max(wall[0], tip[0]) < -u * .2) return;
+    const at = (a, b) => [tip[0] + dx * (.05 + a * .56) + s * u * b * (-.07 + Math.sin(b * 3.2 + a * 1.5 - t) * .035), tip[1] + dy * (.05 + a * .56) + u * b * (.52 + Math.sin(a * 5 - t) * .015)]; // a: along the pole, b: down the cloth
+    const shape = (pts, c) => { ctx.fillStyle = c; ctx.beginPath(); pts.forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](...q)); ctx.closePath(); ctx.fill(); }, n = 6, side = a => Array.from({ length: n + 1 }, (_, i) => at(a, i / n)), hem = Array.from({ length: n + 1 }, (_, i) => at(i / n, 1));
+    shape([...side(0), ...hem, ...side(1).reverse()], '#e3312a');
+    shape([...side(.68), ...side(.86).reverse()], 'rgba(120,10,20,.16)'); // a soft fold down the cloth
+    shape(STAR.map(([x, y]) => at(.5 + y, .5 + x / 1.5)), '#ffd92e'); // the star points along the pole, as on a real flag
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#5b6270'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(wall[0], wall[1]); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
+    ctx.fillStyle = '#ffd92e'; ctx.beginPath(); ctx.arc(tip[0], tip[1], w * .95, 0, TAU); ctx.fill();
   }
   function cloud(x, y, r, turn) { // a round puff with a bumpy edge: one outline, filled once so the lumps never show through
     ctx.beginPath(); ctx.arc(x, y, r * .85, 0, TAU);
@@ -492,7 +493,7 @@
     const list = [];
     const B = 7, off = R.scroll % B, n0 = Math.floor(R.scroll / B);
     for (let i = 7; i >= -1; i--) { const z = i * B - off; for (const s of [-1, 1]) list.push({ z: z + 3.5, f: () => house(n0 + i, s, z, B) }); }
-    for (let k = Math.floor(R.scroll / 14) + 4; k * 14 - R.scroll > -3.4; k--) { const z = k * 14 - R.scroll; list.push({ z, f: () => flag(k % 2 ? 1 : -1, z, k) }); }
+    for (let i = 6; i >= -1; i--) { const z = i * B - off + .25, k = n0 + i; if (z > -3.4) list.push({ z, f: () => flag(k % 2 ? 1 : -1, z, k) }); }
     // zebra crossings and potholes lie flat on the road: painted first, so they never cover the rider
     for (const e of R.ents) if (e.t === 'light' && e.z > -3.6) { ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); for (let x = -.94; x < .9; x += .27) strip(x, x + .15, e.z + .5, e.z + 1.7, '#eef0f4'); strip(-1, 1, e.z, e.z + .16, '#eef0f4'); ctx.globalAlpha = 1; }
     for (const e of R.ents) if (e.z > -3.6) list.push({ z: e.t === 'hole' ? 99 : e.z, f: () => { ctx.save(); ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); ent(e); ctx.restore(); } });
@@ -522,15 +523,31 @@
     label(n, x - all / 2 + rad * 2 + gap + w / 2, y, size);
     icon('❤️', x - all / 2 + rad, y - size * .34, rad);
   }
+  let batch = new Map(); // same-coloured shapes of one layer go out in a single fill; anything off screen is skipped
+  function face4(a, b, c, d, f) { if (Math.max(a[0], b[0], c[0], d[0]) < 0 || Math.min(a[0], b[0], c[0], d[0]) > cw || Math.max(a[1], b[1], c[1], d[1]) < 0) return; if (!batch.has(f)) batch.set(f, []); batch.get(f).push(a, b, c, d); }
+  function flush() { for (const [f, p] of batch) { ctx.fillStyle = f; ctx.beginPath(); for (let i = 0; i < p.length; i += 4) { ctx.moveTo(p[i][0], p[i][1]); for (let j = 1; j < 4; j++) ctx.lineTo(p[i + j][0], p[i + j][1]); ctx.closePath(); } ctx.fill(); } batch.clear(); }
   function house(k, s, z, B) {
     const id = Math.abs(k * 7 + (s > 0 ? 3 : 0)), a = Math.max(z, -3.6), b = z + B - .25; if (b < -3.4) return;
-    const h = 2.2 + id % 4 * .46, x = s * 1.72, col = HOUSE[id % HOUSE.length], u = f => lerp(z, z + B - .25, f), vis = f => Math.max(u(f), -3.6);
-    if (z > -3.4) quad(P(x, 0, z), P(x + s * 2, 0, z), P(x + s * 2, h, z), P(x, h, z), '#8d8478'); // end wall
-    quad(P(x, 0, a), P(x, 0, b), P(x, h, b), P(x, h, a), col);
-    const win = (f0, f1, y0, y1, c) => { if (u(f1) > -3.5) quad(P(x, y0, vis(f0)), P(x, y0, u(f1)), P(x, y1, u(f1)), P(x, y1, vis(f0)), c); };
-    win(.1, .9, 0, .74, R.sky === 'night' ? '#ffdf94' : '#5c6675');
-    for (let y = 1.1; y + .3 < h; y += .46) { const c = R.sky === 'night' && (id + y * 10 | 0) % 2 ? '#ffdf94' : '#7fa9c4'; win(.14, .4, y, y + .28, c); win(.58, .84, y, y + .28, c); }
-    const aw = AWN[id % 4]; quad(P(x, .92, a), P(x, .92, b), P(x - s * .26, .78, b), P(x - s * .26, .78, a), aw);
+    const floors = [2, 3, 4, 3][id % 4], top = .98 + floors * .56, h = top + .34, x = s * 1.72, night = R.sky === 'night', far = z > 24, near = clamp((17 - z) / 7, 0, 1), fine = f => { flush(); if (near) { ctx.globalAlpha = near; f(); flush(); ctx.globalAlpha = 1; } }; // small details fade in as the house comes closer
+    const [face, trim, end] = HOUSE[id % HOUSE.length], [sh, shd] = SHUT[(id >> 1) % 4], [tin, tind] = AWN[id % 4], u = f => lerp(z, z + B - .25, f), vis = f => Math.max(u(f), -3.6);
+    if (z > -3.4) quad(P(x, 0, z), P(x + s * 2, 0, z), P(x + s * 2, h, z), P(x, h, z), end); // end wall
+    quad(P(x, 0, a), P(x, 0, b), P(x, h, b), P(x, h, a), face);
+    const win = (f0, f1, y0, y1, c, q = x) => { if (u(f1) > -3.5) face4(P(q, y0, vis(f0)), P(q, y0, u(f1)), P(q, y1, u(f1)), P(q, y1, vis(f0)), c); };
+    const ledge = (y, t) => { flush(); const q = x - s * .06; if (z > -3.4) quad(P(x, y, z), P(q, y, z), P(q, y + t, z), P(x, y + t, z), end); quad(P(x, y, a), P(x, y, b), P(q, y, b), P(q, y, a), end); win(0, 1, y, y + t, trim, q); };
+    // folding wooden doors with a barred transom
+    win(.1, .9, 0, .74, night ? '#ffdf94' : '#2f5b50'); win(.1, .9, .54, .74, night ? '#e8b95e' : '#234740');
+    const each = f => { for (let i = 0; i < floors; i++) for (let j = 0; j < 3; j++) f(.1 + j * .3, 1.06 + i * .56, night && (id + i * 3 + j) % 3 === 0); };
+    each((f, y, lit) => { win(f, f + .2, y, y + .36, lit ? '#ffdf94' : sh); if (!far) win(f - .02, f + .22, y + .385, y + .42, trim); });
+    fine(() => {
+      for (let i = 0; i < 5; i++) { const f = .1 + i * .16; if (i) win(f - .006, f + .006, 0, .74, '#1b3831'); win(f + .035, f + .125, .06, .22, night ? '#f2cb78' : '#3f7567'); }
+      each((f, y, lit) => { if (lit) return; for (let l = 0; l < 3; l++) win(f + .02, f + .18, y + .05 + l * .1, y + .09 + l * .1, shd); win(f + .094, f + .106, y, y + .36, trim); });
+    });
+    ledge(.92, .06); ledge(top - .02, .07);
+    if (!far) for (let j = 0; j < 3; j++) win(.1 + j * .3, .3 + j * .3, top + .11, top + .23, trim); // parapet panels
+    if (!far) ledge(h - .05, .05);
+    // corrugated tin awning
+    const slope = (f0, f1, c) => { if (u(f1) > -3.5) face4(P(x, .92, vis(f0)), P(x, .92, u(f1)), P(x - s * .28, .77, u(f1)), P(x - s * .28, .77, vis(f0)), c); };
+    slope(0, 1, tin); fine(() => { for (let i = 0; i < 10; i++) slope(i / 10, i / 10 + .045, tind); }); win(0, 1, .745, .775, tind, x - s * .28); flush();
   }
   const even = z => Math.min(1, 1 / sc(z)); // behind the rider nothing grows any further, so overtakers stay the shipper's size
   const seen = (w, z) => w * (1 + .45 * (1 - sc(Math.max(0, z)))); // draw far things a little bigger than true perspective so they read early
