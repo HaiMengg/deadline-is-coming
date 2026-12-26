@@ -20,9 +20,15 @@
 
   // ---------- sound ----------
   let ac;
+  let wood = null; // the barrel's cracking sound: decoded once the first tap has allowed audio, then played on demand
+  function loadWood() { wood = 0; ac.decodeAudioData(Uint8Array.from(atob(A.barrel.snd), c => c.charCodeAt(0)).buffer, b => { wood = b; }, () => { /* the beep stands in */ }); }
+  function crack() {
+    if (!wood) return beep(170, .18, 'square', .06, 60);
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = wood; g.gain.value = .6; s.connect(g).connect(ac.destination); s.start();
+  }
   function beep(f, d = .07, type = 'triangle', vol = .04, to) {
     try {
-      ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume();
+      ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume(); if (wood === null) loadWood();
       const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
       if (to) o.frequency.linearRampToValueAtTime(to, ac.currentTime + d);
       g.gain.value = vol; g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
@@ -360,7 +366,7 @@
         const r = p.r * half * q[2] * (p.s === 'ring' ? .3 + k : p.s === 'dust' ? Math.sin(Math.PI * Math.min(1, .3 + k * .7)) * 1.25 : p.s === 'bam' ? Math.min(1, .45 + k * 2.4) * (k > .7 ? (1 - k) / .3 : 1) : 1 - k * k * k * .8); if (r < 1) return;
         ctx.save(); ctx.translate(q[0], q[1]); ctx.globalAlpha = FADES[p.s] ? 1 - k : Math.min(1, (1 - k) * 5); ctx.fillStyle = p.c; ctx.strokeStyle = '#20242e'; ctx.lineWidth = clamp(r * .26, 1.5, 5);
         ctx.rotate(p.s === 'line' ? Math.atan2(-p.vy, p.vx) : p.s === 'note' ? Math.sin(p.rot) * .4 : p.s === 'flame' ? Math.PI : UPRIGHT[p.s] ? 0 : p.rot); SHAPES[p.s](r, p, k); ctx.restore(); };
-      const g = p.me ? onDeck(f) : f; if (under) back.push({ z: p.z + .1, f: g }); else g();
+      const g = p.me ? onDeck(f) : f; if (under) back.push({ z: Math.max(0, p.z) + .1, f: g }); else g();
     }
     if (under) return back;
     if (R.state === 'ride' && R.dizzy > R.t && !reduce) onDeck(() => { for (let i = 0; i < 4; i++) { // stars circling the helmet after a crash
@@ -654,7 +660,7 @@
   }
 
   function openCrate(e) {
-    e.dead = 1; R.fx.push({ burst: 1, x: e.x, z: e.z, a: 0 }, { loot: e.c, x: e.x, z: e.z, a: 0 }); beep(170, .18, 'square', .06, 60); beep(600, .2, 'triangle', .06, 1200);
+    e.dead = 1; R.fx.push({ burst: 1, x: e.x, z: e.z, a: 0 }, { loot: e.c, x: e.x, z: e.z, a: 0 }); crack(); beep(600, .2, 'triangle', .06, 1200);
     if (e.c === 'coffee') { delete R.buff.jam; R.buff.speed = 5; pop('Chạy nhanh!', R.x, 1, '#b8ffcb', .9); } else if (e.c === 'mend') { mend(2); pop('+2 ❤️', R.x, 1, '#b8ffcb', .9); } else { R.shield = Math.min(2, R.shield + 1); pop('+1 🛡️', R.x, 1, '#b8ffcb', .9); }
   }
   function move(dt) {
