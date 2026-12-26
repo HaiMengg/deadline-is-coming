@@ -72,12 +72,12 @@
   const LAST = D.LEVELS.length, starRow = n => `<span class="st" role="img" aria-label="${n} trên 3 sao">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
   function home(n) {
     sel = Math.min(n || sel || save.level, save.level, LAST); idle(); show('home'); hideSheet(); resize();
-    $('hcash').textContent = cash(save.money); $('hrent').textContent = save.rent ? 'Đã đóng tiền trọ' : `Đóng trọ ${cash(save.money)}/${D.RENT}`;
+    $('hcash').textContent = cash(save.money);
     $('wing').innerHTML = `<b>LEVEL ${sel}</b><span>${D.LEVELS[sel - 1].name}</span>`;
     $('lv').innerHTML = D.LEVELS.map((l, i) => { const k = i + 1, lock = k > save.level; return `<button data-lv="${k}" class="${k === sel ? 'on' : ''}" ${lock ? 'disabled' : ''} aria-label="Level ${k}${lock ? ', chưa mở' : ''}"><b>${k}</b>${l.boss && !save.stars[k] ? '<span class="st">BOSS</span>' : starRow(save.stars[k] || 0)}</button>`; }).join('');
-    const due = save.level > LAST && !save.rent, first = save.level < 2; // the very first visit only shows the road and Play
+    const first = save.level < 2; // the very first visit only shows the road and Play
     $('home').classList.toggle('first', first); $('play').textContent = 'PLAY';
-    $('pay').style.display = due ? '' : 'none'; $('pay').disabled = save.money < D.RENT; $('pay').textContent = save.money >= D.RENT ? 'Đóng tiền trọ' : `Còn thiếu ${cash(D.RENT - save.money)} tiền trọ`;
+    $('pay').hidden = !!save.rent; $('pay').className = save.money >= D.RENT ? 'ok' : ''; $('pay').innerHTML = `Đóng trọ<b>${cash(D.RENT)}</b>`; // grey until there is enough money
     $('ups').innerHTML = hearts(Object.entries(D.UP).map(([k, u]) => { const l = save.up[k], p = u.price[l], max = l >= u.max; return `<div class="uc"><b>${u.n}</b><i>${u.i}</i><span>${Array.isArray(u.d) ? u.d[Math.min(l, u.max - 1)] : u.d}</span><button data-up="${k}" ${max || save.money < p ? 'disabled' : ''} aria-label="Mua ${u.n}">${max ? 'Tối đa' : cash(p)}</button></div>`; }).join(''));
   }
   function phone(t, n) { // the delivery app: only this level's order and the mailbox
@@ -409,9 +409,9 @@
     sheet(`<div class="bh"><span>Hộp thư, 23:58</span></div><div class="in"><h2>${m[0]}</h2><p class="q">${m[1]}</p><button class="btn" id="ok">${end ? 'Có tiếng gõ cửa...' : `Ngủ, mai chạy level ${n + 1}`}</button></div>`);
     $('ok').onclick = () => end ? payRent() : home(n + 1);
   }
-  function payRent() {
-    const paid = save.money >= D.RENT; if (paid && !save.rent) { save.money -= D.RENT; save.rent = 1; persist(); }
-    sheet(`<div class="in"><img class="cust" alt="" src="${A.url(A.src.bossRent)}"><h2>${paid ? 'Đóng đủ tiền trọ!' : 'Thiếu tiền trọ!'}</h2><p class="q">${paid ? 'Bà Sáu: “Giỏi! Vậy mà cô tưởng con trốn rồi.”<br>Bạn đã qua hết 5 level. Chạy lại để gom đủ 3 sao nhé!' : `Bà Sáu: “Thiếu ${cash(D.RENT - save.money)} nữa. Cô cho khất, đừng có trốn!”<br>Chạy lại level cũ để kiếm thêm.`}</p><button class="btn" id="ok">${paid ? 'Về nhà' : 'Con xin cảm ơn cô'}</button></div>`);
+  function payRent() { // can be paid early; it falls due after the last level
+    const left = LAST - save.level + 1, paid = save.rent || save.money >= D.RENT; if (paid && !save.rent) { save.money -= D.RENT; save.rent = 1; persist(); beep(700, .2, 'triangle', .06, 1200); }
+    sheet(`<div class="in"><img class="cust" alt="" src="${A.url(A.src.bossRent)}"><h2>${paid ? 'Đóng đủ tiền trọ!' : left > 0 ? 'Chưa đủ tiền trọ' : 'Thiếu tiền trọ!'}</h2><p class="q">${paid ? `Bà Sáu: “Giỏi! Vậy mà cô tưởng con trốn rồi.”${left > 0 ? '' : '<br>Bạn đã qua hết 5 level. Chạy lại để gom đủ 3 sao nhé!'}` : left > 0 ? `Còn thiếu ${cash(D.RENT - save.money)}. Hạn đóng: còn ${left} ngày.` : `Bà Sáu: “Thiếu ${cash(D.RENT - save.money)} nữa. Cô cho khất, đừng có trốn!”<br>Chạy lại level cũ để kiếm thêm.`}</p><button class="btn" id="ok">${paid || left > 0 ? 'Về nhà' : 'Con xin cảm ơn cô'}</button></div>`);
     $('ok').onclick = () => home();
   }
 
