@@ -298,7 +298,7 @@
   }
 
   function openCrate(e) {
-    e.dead = 1; R.fx.push({ img: 'crate', x: e.x, z: 1, fly: e.x < 0 ? -1 : 1, a: 0, y: 0, dw: .5 }); beep(600, .2, 'triangle', .06, 1200);
+    e.dead = 1; R.fx.push({ burst: 1, x: e.x, z: e.z, a: 0 }, { loot: e.c, x: e.x, z: e.z, a: 0 }); beep(170, .18, 'square', .06, 60); beep(600, .2, 'triangle', .06, 1200);
     if (e.c === 'coffee') { delete R.buff.jam; R.buff.speed = 5; hint('Cà phê sữa đá: chạy nhanh 5 giây!'); } else if (e.c === 'mend') { mend(2); hint('Nước mía mát lạnh! Thêm 2 ❤️'); } else { R.shield = Math.min(2, R.shield + 1); hint('Nhặt được mũ bảo hiểm: +1 🛡️'); }
   }
   function move(dt) {
@@ -319,7 +319,8 @@
       else if (e.t === 'gate') { e.z -= R.sp * dt; if (e.z < .1) { e.dead = 1; board(e.g[R.x < 0 ? 0 : 1], e.wx); } }
       else if (e.t === 'pow') { e.z -= R.sp * dt; if (e.z < .1) { e.dead = 1; pickPower(e.g[R.x < 0 ? 0 : 1]); } }
       else if (e.t === 'wall') { e.z -= R.sp * dt; if (e.z < 1.1) breakWall(e); }
-      else if (e.t === 'crate') { e.z -= R.sp * dt; if (near(e, .24, .5)) openCrate(e); }
+      else if (e.t === 'crate') { e.z -= (R.sp + .6) * dt; // it rolls towards the rider
+        if (near(e, .24, .5)) openCrate(e); }
       else if (e.t === 'end') e.z = R.o.len - R.dist;
       else if (e.t === 'over') {
         // peek in slowly at the bottom edge, draw level, then pull ahead
@@ -340,7 +341,7 @@
       if (e.z < -3.4) e.dead = 1;
     }
     R.ents = R.ents.filter(e => !e.dead);
-    for (const f of R.fx) { f.a += dt; if (f.fly) { f.x += f.fly * dt * 1.7; f.z -= R.sp * .35 * dt; } }
+    for (const f of R.fx) { f.a += dt; if (f.fly) { f.x += f.fly * dt * 1.7; f.z -= R.sp * .35 * dt; } else if (f.burst) f.z = Math.max(-1.5, f.z - R.sp * .35 * dt); }
     R.fx = R.fx.filter(f => f.a < 1.1);
     for (const b of R.bubbles) b.d -= dt; R.bubbles = R.bubbles.filter(b => b.d > 0 && !b.e.dead);
   }
@@ -463,10 +464,14 @@
     for (const e of R.ents) if (e.t === 'light' && e.z > -3.6) { ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); for (let x = -.94; x < .9; x += .27) strip(x, x + .15, e.z + .5, e.z + 1.7, '#eef0f4'); strip(-1, 1, e.z, e.z + .16, '#eef0f4'); ctx.globalAlpha = 1; }
     for (const e of R.ents) if (e.z > -3.6) list.push({ z: e.t === 'hole' ? 99 : e.z, f: () => { ctx.save(); ctx.globalAlpha = clamp((R.t - e.born) * 2.5, 0, 1); ent(e); ctx.restore(); } });
     list.push({ z: 0, f: () => { if (R.inv > 0 && R.state === 'ride' && Math.floor(R.t * 14) % 2) return; const q = sprite('hero' + R.wear, R.x, 0, .35, { rot: R.dx + (reduce ? 0 : Math.sin(R.t * 22) * .008), y: reduce ? 0 : Math.abs(Math.sin(R.t * 17)) * .012 }); if (q && R.shield) { ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(q[0], q[1] + q[3] / 2, q[2] * .62, q[3] * .58, 0, 0, TAU); ctx.stroke(); } } });
+    for (const f of R.fx) if (f.burst) list.push({ z: f.z - .1, f: () => burst(f) });
     for (const f of R.fx) if (f.img) list.push({ z: f.z, f: () => sprite(f.img, f.x, f.z, f.dw || .36, { rot: f.soft ? 0 : f.fly * f.a * 7, piv: .5, y: Math.sin(Math.min(1, f.a) * Math.PI) * (f.soft ? .18 : .7), alpha: 1 - Math.max(0, f.a - .7) * 2.4, shadow: 0 }) });
     tops = []; list.sort((a, b) => b.z - a.z).forEach(q => { if (q.z > -3.6) q.f(); }); tops.forEach(f => f());
     // destination pin on the horizon
     if (!R.end && R.state !== 'home') { const p = P(0, 0, 60), y = hy - 14 + (reduce ? 0 : Math.sin(R.t * 3) * 3); ctx.fillStyle = '#12924f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p[0], y - 22, 12, Math.PI * .85, Math.PI * .15); ctx.lineTo(p[0], y); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p[0], y - 23, 4.5, 0, TAU); ctx.fill(); p[0] = clamp(p[0], 70, cw - 70); label(meters(Math.max(0, R.o.len - R.dist)) + ' m', p[0], y - 41, 15); label(custOf(R.o).n, p[0], y - 59, 14, '#d6ffe2'); }
+    for (const f of R.fx) if (f.loot && f.a < .6) { // what was inside flies over to the rider
+      const k = (f.a / .6) ** 2, p = P(f.x + (R.x - f.x) * k, .78 - .3 * k + Math.sin(k * Math.PI) * .3, f.z * (1 - k)); loot(f.loot, p[0], p[1], half * .17 * (1 - k * .5));
+    }
     for (const f of R.fx) if (f.t) { const p = P(f.x, f.y + f.a * .5, Math.max(-.5, f.z)); ctx.globalAlpha = clamp(2.2 - f.a * 2, 0, 1); label(f.t, clamp(p[0], 60, cw - 60), p[1], clamp(30 * p[2], 14, 24), f.c); ctx.globalAlpha = 1; }
     if (R.buff.broken) for (let i = 0; i < 4; i++) { const k = reduce ? i / 4 : (R.t * .9 + i / 4) % 1, p = P(R.x + Math.sin(i * 5) * .07, .12 + k * .5, -.3); ctx.fillStyle = `rgba(60,64,76,${.6 * (1 - k)})`; ctx.beginPath(); ctx.arc(p[0], p[1], 7 + k * 15, 0, TAU); ctx.fill(); }
     R.bubbles.forEach(bubble);
@@ -495,12 +500,24 @@
   }
   const even = z => Math.min(1, 1 / sc(z)); // behind the rider nothing grows any further, so overtakers stay the shipper's size
   const seen = (w, z) => w * (1 + .45 * (1 - sc(Math.max(0, z)))); // draw far things a little bigger than true perspective so they read early
+  const BW = .56; // width of the barrel on the road
+  function loot(c, x, y, s) { if (c === 'mend') return icon('❤️', x, y, s * .55); ctx.font = `${s}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#20242e'; ctx.fillText({ coffee: '☕', helmet: '⛑️' }[c], x, y + s * .36); }
+  function roll(e) {
+    const B = A.barrel, w = seen(BW, e.z), p = P(e.x, 0, e.z), W = w * half * p[2], g = B.regs[Math.floor(R.t * 12) % 3], H = W * g[3] / g[2]; if (!B.img.naturalWidth) return;
+    ctx.fillStyle = 'rgba(20,24,34,.22)'; ctx.beginPath(); ctx.ellipse(p[0], p[1], W * .5, W * .1, 0, 0, TAU); ctx.fill();
+    ctx.drawImage(B.img, ...g, p[0] - W / 2, p[1] - H, W, H); loot(e.c, p[0], p[1] - H - W * .26 + Math.sin(R.t * 5) * W * .03, W * .42);
+  }
+  function burst(f) {
+    const B = A.barrel, n = f.a * 30, i = Math.floor(n), a = B.burst[i], b = B.burst[i + 1]; if (!b || !B.img.naturalWidth) return;
+    const p = P(f.x, 0, f.z), u = BW * half * p[2] / 584, mix = k => a[k] + (b[k] - a[k]) * (n - i);
+    for (let k = 0; k < 15; k++) { const g = B.regs[k + 3], j = k * 4; ctx.save(); ctx.globalAlpha = mix(j + 3); ctx.translate(p[0] + mix(j) * u, p[1] - mix(j + 1) * u); ctx.rotate(-mix(j + 2) * Math.PI / 180); ctx.drawImage(B.img, ...g, -g[2] * 1.5 * u, -g[3] * 1.5 * u, g[2] * 3 * u, g[3] * 3 * u); ctx.restore(); }
+  }
   let tops = [];
   function ent(e) {
     if (e.t === 'e') { const k = D.KINDS[e.k], q = sprite(e.k, e.x, e.z, seen(k.dw, e.z), { flash: e.f > 0, flip: k.walk && Math.cos(R.t * 1.3 + e.ph) < 0 && e.k === 'chicken', rot: k.walk || e.k === 'bot' ? Math.sin(R.t * 8 + e.ph) * .06 : 0 }); if (q && e.k !== 'bot') power(e.req, q[0], q[1] - 2, clamp(q[2] * .38, 18, 34)); }
     else if (e.t === 'over') sprite(e.k, e.x, e.z, D.OVERTAKE[e.k].dw * even(e.z), { rot: Math.cos(R.t * 1.1 + e.ph) * .03 });
     else if (e.t === 'hole') { const p = P(e.x, 0, e.z), w = seen(.42, e.z) * half * p[2]; ctx.fillStyle = '#2b2f3a'; ctx.beginPath(); ctx.ellipse(p[0], p[1], w, w * .34, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#7a93a8'; ctx.beginPath(); ctx.ellipse(p[0], p[1] + w * .06, w * .68, w * .2, 0, 0, TAU); ctx.fill(); }
-    else if (e.t === 'crate') { const q = sprite('crate', e.x, e.z, seen(.5, e.z), { flash: e.f > 0 }); if (q) { if (e.c === 'mend') icon('❤️', q[0], q[1] - q[2] * .28, q[2] * .2); else { ctx.font = `${q[2] * .5}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#20242e'; ctx.fillText({ coffee: '☕', helmet: '⛑️' }[e.c], q[0], q[1] - q[2] * .12); } } }
+    else if (e.t === 'crate') roll(e);
     else if (e.t === 'pad') { // speed boards: x2 on one side, /2 on the other
       [0, 1].forEach(k => {
         const x0 = k ? .03 : -1, p = P(x0, 0, e.z), b = P(x0 + .97, 0, e.z), t = P(x0, .82, e.z), w = b[0] - p[0], h = p[1] - t[1];
