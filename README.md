@@ -2,13 +2,13 @@
 
 Game màn hình dọc: bạn sinh viên IT ra trường thất nghiệp vì AI, chuyển sang chạy ship để đóng tiền trọ, tối về gửi CV.
 
-- Chọn đơn trên app Giao Lẹ, kéo ngang để lái, dép lào tự bay dẹp chướng ngại.
-- Chọn bảng cam (+lực, x2, bảng sau x2...) sao cho đủ lực ném phá chốt chặn; thiếu lực hoặc cạn sức khỏe thì thua và chơi lại đúng đơn đó.
-- Bảng xanh đậm là đánh đổi: bên nào cũng được một thứ, mất một thứ. Ném vỡ thùng lấy đồ nghề, né xe vượt ẩu từ phía sau, qua mặt boss.
-- Thời tiết đổi giữa đường: chọn sai đồ thì bệnh, chạy chậm, dễ giao trễ.
-- Xăng thấp thì nhớ chọn bảng đổ xăng, hết xăng là dắt bộ.
+- 5 level, mỗi level là một đơn trong một ngày và thêm đúng một thứ mới: đường thẳng, khúc cua và xe vượt, mưa, gần hết xăng, boss. Qua level này mới mở level sau.
+- Màn hình chính: chọn level, mua đồ nghề, bấm Play để mở app Giao Lẹ nhận đơn.
+- Kéo ngang để lái. Vật cản có số trên đầu: Lực của bạn bằng hoặc hơn thì húc bay, thấp hơn thì phải né, húc vào là mất máu và hư xe.
+- Chọn bảng cam (+lực, x2, bảng sau x2...) sao cho đủ lực phá chốt chặn cuối đường. Thiếu lực hoặc cạn sức khỏe thì chơi lại đúng level đó.
+- Bảng tím là đồ theo thời tiết, bảng xanh đậm là đánh đổi: được một thứ, mất một thứ.
 - Tới nơi có ba người đứng chờ: lái vào đúng người đã đặt món, trước hạn.
-- 5 ngày, mỗi ngày 3 đơn, đủ tiền trọ thì qua tháng mới.
+- Mỗi level tối đa 3 sao: giao đúng người, đúng giờ, không va chạm. Hết 5 level thì đóng tiền trọ, thiếu thì chạy lại level cũ.
 
 Chơi tại: https://mdcxi.github.io/deadline-is-coming/
 

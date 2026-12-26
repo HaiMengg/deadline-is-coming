@@ -1,6 +1,16 @@
 // Content and tuning. Money is in thousands of đồng.
 window.DATA = {
-  RENT: m => 600 + (m - 1) * 200, DAYS: 5, PER_DAY: 3,
+  RENT: 300,
+  // One level = one order = one day. Each level adds one new thing.
+  // slack: how many of the 8 board combinations are strong enough. red: share of obstacles too strong for the best run so far.
+  // gap: road units between obstacles (6.3 a second). ease: deadline compared with riding flat out.
+  LEVELS: [
+    { name: 'Đơn đầu đời', tip: 'Đường thẳng, vắng xe. Vật cản có số nhỏ hơn hoặc bằng số của bạn thì húc, lớn hơn thì né.', cust: 'curl', len: 230, turns: 0, pay: 60, slack: 5, red: .25, gap: 24, bots: 0, ease: 1.25, kinds: ['chicken', 'dog', 'stools', 'barrier'], weather: 'day' },
+    { name: 'Qua khúc cua', tip: 'Vào cua bị văng ra ngoài, nhớ ghì lái. Coi chừng xe vượt từ phía sau!', cust: 'gamer', len: 290, turns: 1, pay: 70, slack: 3, red: .3, gap: 21, bots: .2, ease: 1.12, over: 1, crate: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'barrier'], weather: 'day' },
+    { name: 'Trời đổ mưa', tip: 'Dự báo có mưa. Chọn đúng đồ kẻo cảm lạnh, chạy chậm.', cust: 'gym', len: 330, turns: 2, pay: 80, slack: 2, red: .35, gap: 19, bots: .2, ease: 1.1, over: 1, crate: 1, gate: 1, wx: 'rain', debt: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'barrier', 'tin'], weather: 'dusk' },
+    { name: 'Kim xăng chạm đáy', tip: 'Xe gần hết xăng. Bỏ lỡ bảng đổ xăng là dắt bộ!', cust: 'non', len: 400, turns: 3, pay: 90, slack: 2, red: .4, gap: 17, bots: .2, ease: 1.07, over: 1, crate: 1, gate: 1, low: 1, debt: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'aunties', 'barrier', 'tin', 'buffalo'], weather: 'day' },
+    { name: 'Robot Tuyển Dụng', tip: 'Cuối đường có Robot Tuyển Dụng. Né hết giấy nó ném là nó nản!', cust: 'tank', len: 400, turns: 4, pay: 110, slack: 1, red: .45, gap: 16, bots: .22, ease: 1.04, over: 1, crate: 1, gate: 1, boss: 'bossHR', kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'aunties', 'barrier', 'tin', 'buffalo'], weather: 'night' },
+  ],
   STORY: [
     'Ra trường! Bằng Cử nhân IT, bốn năm thức đêm sửa bug. Tương lai rực rỡ đang chờ...',
     'Công ty đầu tiên trả lời: “Vị trí của em có AI làm rồi. Nó không ăn trưa, cũng không xin nghỉ ốm.”',
@@ -13,20 +23,20 @@ window.DATA = {
   ITEMS: ['Trà sữa (6 cốc)', 'Bún bò không bún', 'Cơm tấm thêm bì', 'Lẵng hoa xin lỗi vợ', 'Thùng mì tôm', 'Gà rán size mẹ', 'Sách “Học code 24 giờ”', 'Phở nhiều hành', 'Chè thập cẩm'],
   STREETS: ['Hẻm 404', 'Đường Lắng', 'Ngõ Cụt', 'Phố Hàng Hẹn', 'Đường Ổ Gà', 'Phố Kẹt Xe', 'Đường Deadline', 'Ngõ Gió Lùa'],
   NOTES: ['Tới nơi đừng bấm chuông, em bé với chồng đang ngủ.', 'Giao nhanh giúp, bụng đang biểu tình.', 'Cho xin thêm tương ớt nha.', 'Ship tới kêu tên thật nhỏ thôi, đang trốn mẹ.', 'Nhớ cười khi giao hàng.', 'Tới trễ là chị livestream đó.', 'Có chó, nhưng nó hiền hơn chồng chị.'],
-  // hp, half-width on the road (road runs -1..1), drawn width, own forward speed
+  // req = [lowest, highest] strength number it can carry, half-width on the road (road runs -1..1), drawn width, own forward speed
   KINDS: {
-    bot: { hp: 1, w: 0.14, dw: 0.38, v: -1.2, coin: 1, say: ['Tôi viết code miễn phí!', 'Bạn đã bị tối ưu hóa.', 'Tôi không cần ăn trưa.'], bye: ['Lỗi 404!', 'Mất mạng rồi...', 'Hết token!'] },
-    chicken: { hp: 1, w: 0.14, dw: 0.38, v: 0, walk: .32, coin: 1, say: ['Cục tác!'], bye: ['Quác!!!'] },
-    dog: { hp: 3, w: 0.23, dw: 0.6, v: 0, coin: 2, say: ['Khò... khò...'], bye: ['Gâu! Dép ai đây?'] },
-    stools: { hp: 4, w: 0.26, dw: 0.68, v: 0, coin: 2, say: ['Trà đá không em?'], bye: ['Dọn hàng! Dọn hàng!'] },
-    uncle: { hp: 3, w: 0.16, dw: 0.44, v: 0, walk: .22, coin: 2, say: ['Dzô! Trăm phần trăm!', 'Anh chưa có xỉn...'], bye: ['Thôi anh về nha!'] },
-    aunties: { hp: 6, w: 0.34, dw: 0.86, v: 0, coin: 3, say: ['Hai ba, lắc hông!'], bye: ['Mất cả nhịp!'] },
-    ninja: { hp: 4, w: 0.18, dw: 0.5, v: 4, walk: .28, coin: 3, say: ['Xi nhan trái, rẽ phải!', 'Nắng quá không thấy đường!'], bye: ['Ơ cái thằng này!'] },
-    balloon: { hp: 5, w: 0.21, dw: 0.56, v: 3.5, coin: 3, say: ['Bóng bay đê!'], bye: ['Bay hết rồi!'] },
-    cart: { hp: 6, w: 0.28, dw: 0.72, v: 1, coin: 3, say: ['Bánh mì nóng giòn đây!'], bye: ['Trả dép nè con!'] },
-    tin: { hp: 10, w: 0.37, dw: 0.92, v: 3, coin: 4, say: ['Tôn sắc lắm nha!'], bye: ['Rớt tôn rồi!'] },
-    barrier: { hp: 8, w: 0.35, dw: 0.88, v: 0, coin: 3, say: ['Đào lên rồi lấp lại.'], bye: ['Hết kinh phí, nghỉ!'] },
-    buffalo: { hp: 13, w: 0.3, dw: 0.78, v: .5, coin: 5, say: ['Bòooo... à không, trâu.'], bye: ['Về ruộng đây!'] },
+    bot: { req: [1, 1], w: 0.14, dw: 0.38, v: -1.2, coin: 1, say: ['Tôi viết code miễn phí!', 'Bạn đã bị tối ưu hóa.', 'Tôi không cần ăn trưa.'], bye: ['Lỗi 404!', 'Mất mạng rồi...', 'Hết token!'] },
+    chicken: { req: [1, 3], alive: 1, w: 0.14, dw: 0.38, v: 0, walk: .32, coin: 1, say: ['Cục tác!'], bye: ['Quác!!!'] },
+    dog: { req: [2, 7], alive: 1, w: 0.23, dw: 0.6, v: 0, coin: 2, say: ['Khò... khò...'], bye: ['Gâu! Đang ngủ mà!'] },
+    stools: { req: [2, 9], w: 0.26, dw: 0.68, v: 0, coin: 2, say: ['Trà đá không em?'], bye: ['Dọn hàng! Dọn hàng!'] },
+    uncle: { req: [3, 9], alive: 1, w: 0.16, dw: 0.44, v: 0, walk: .22, coin: 2, say: ['Dzô! Trăm phần trăm!', 'Anh chưa có xỉn...'], bye: ['Thôi anh về nha!'] },
+    aunties: { req: [6, 16], alive: 1, w: 0.34, dw: 0.86, v: 0, coin: 3, say: ['Hai ba, lắc hông!'], bye: ['Mất cả nhịp!'] },
+    ninja: { req: [4, 14], alive: 1, w: 0.18, dw: 0.5, v: 4, walk: .28, coin: 3, say: ['Xi nhan trái, rẽ phải!', 'Nắng quá không thấy đường!'], bye: ['Ơ cái thằng này!'] },
+    balloon: { req: [4, 14], alive: 1, w: 0.21, dw: 0.56, v: 3.5, coin: 3, say: ['Bóng bay đê!'], bye: ['Bay hết rồi!'] },
+    cart: { req: [5, 16], alive: 1, w: 0.28, dw: 0.72, v: 1, coin: 3, say: ['Bánh mì nóng giòn đây!'], bye: ['Từ từ, đổ xe bánh!'] },
+    tin: { req: [9, 99], w: 0.37, dw: 0.92, v: 3, coin: 4, say: ['Tôn sắc lắm nha!'], bye: ['Rớt tôn rồi!'] },
+    barrier: { req: [7, 99], w: 0.35, dw: 0.88, v: 0, coin: 3, say: ['Đào lên rồi lấp lại.'], bye: ['Hết kinh phí, nghỉ!'] },
+    buffalo: { req: [10, 99], alive: 1, w: 0.3, dw: 0.78, v: .5, coin: 5, say: ['Bòooo... à không, trâu.'], bye: ['Về ruộng đây!'] },
   },
   OVERTAKE: {
     punk: { w: .13, dw: .38, say: ['Tránh ra cho người ta bốc đầu!', 'Xe em không có phanh!', 'Ê, đua không?'] },
@@ -39,30 +49,28 @@ window.DATA = {
   // Trade boards: every side gives something (up) and costs something (down), so the right one depends on the moment.
   // buff = [name, seconds], time = app seconds, coins = thousands, hp = notches on the health bar.
   BOARDS: {
-    shortcut: { i: '🚀', big: 'ĐƯỜNG TẮT', up: 'Chạy nhanh 8 giây', down: 'Mất 1 nấc sức khỏe', n: 'Hẻm nhỏ, xóc muốn rớt tim!', buff: ['speed', 8], hp: -1 },
-    mend: { i: '🥤', big: 'NGHỈ UỐNG NƯỚC', up: 'Khỏe lại 1 nấc', down: 'Hạn bớt 0:30', n: 'Nước mía giải cứu thế giới!', hp: 1, time: -30 },
-    fast: { i: '⚡', big: 'TĂNG LỰC', up: 'Ném nhanh 10 giây', down: 'Tốn 3.000đ', n: 'Tay nhanh hơn não!', buff: ['fast', 10], coins: -3 },
-    triple: { i: '🩴', big: 'MƯỢN DÉP', up: 'Ném 3 hướng 10 giây', down: 'Hạn bớt 0:20', n: 'Hàng xóm cho mượn cả đôi!', buff: ['triple', 10], time: -20 },
-    helmet: { i: '⛑️', big: 'MUA MŨ', up: 'Đỡ giúp 1 cú va', down: 'Tốn 4.000đ', n: 'Đội mũ vào, an toàn là bạn!', shield: 1, coins: -4 },
-    beg: { i: '⏰', big: 'XIN THÊM GIỜ', up: 'Hạn thêm 1:00', down: 'Tốn 5.000đ', n: 'Khách ừ, nhưng trừ tiền tip!', time: 60, coins: -5 },
-    ride: { i: '💰', big: 'CHỞ KÉ', up: 'Được 10.000đ', down: 'Chạy chậm 5 giây', n: 'Anh này nặng hơn trong hình!', coins: 10, buff: ['jam', 5] },
-    fuel: { i: '⛽', big: 'ĐỔ XĂNG', up: 'Đầy bình xăng', down: 'Tốn 3.000đ', n: 'Xăng lại tăng giá, nhưng đầy bình!', fuel: 1, coins: -3 }, // only offered when the tank is low
+    shortcut: { big: 'ĐƯỜNG TẮT', up: 'Chạy nhanh 8 giây', down: 'Mất 1 phần sức khỏe', n: 'Hẻm nhỏ, xóc muốn rớt tim!', buff: ['speed', 8], hp: -1 },
+    mend: { big: 'NGHỈ UỐNG NƯỚC', up: 'Hồi 1 phần sức khỏe', down: 'Hạn bớt 0:30', n: 'Nước mía giải cứu thế giới!', hp: 1, time: -30 },
+    helmet: { big: 'MUA MŨ', up: 'Đỡ giúp 1 cú va', down: 'Tốn 4.000đ', n: 'Đội mũ vào, an toàn là bạn!', shield: 1, coins: -4 },
+    beg: { big: 'XIN THÊM GIỜ', up: 'Hạn thêm 1:00', down: 'Tốn 5.000đ', n: 'Khách ừ, nhưng trừ tiền tip!', time: 60, coins: -5 },
+    ride: { big: 'CHỞ KÉ', up: 'Được 10.000đ', down: 'Chạy chậm 5 giây', n: 'Anh này nặng hơn trong hình!', coins: 10, buff: ['jam', 5] },
+    fuel: { big: 'ĐỔ XĂNG', up: 'Đầy bình xăng', down: 'Tốn 3.000đ', n: 'Xăng lại tăng giá, nhưng đầy bình!', fuel: 1, coins: -3 }, // only offered when the tank is low
     // weather boards: only one side suits the sky
-    coat: { wx: 1, good: 1, i: '☔', big: 'ÁO MƯA', e: 'Mặc vô người' }, shades: { wx: 1, i: '🕶️', big: 'KÍNH RÂM', e: 'Đeo cho ngầu' }, icecream: { wx: 1, i: '🍦', big: 'CÂY KEM', e: 'Ăn cho đã' },
-    tea: { wx: 1, good: 1, i: '🧊', big: 'TRÀ ĐÁ + NÓN', e: 'Uống ly, đội nón' }, puffer: { wx: 1, i: '🧥', big: 'ÁO PHAO', e: 'Đang giảm giá' }, hotpot: { wx: 1, i: '🍲', big: 'LẨU CAY', e: 'Cấp độ 7' },
-    sweater: { wx: 1, good: 1, i: '🧶', big: 'ÁO LEN', e: 'Mẹ đan tặng' }, shorts: { wx: 1, i: '🩳', big: 'QUẦN ĐÙI', e: 'Mặc cho mát' },
+    coat: { wx: 1, good: 1, big: 'ÁO MƯA' }, shades: { wx: 1, big: 'KÍNH RÂM' }, icecream: { wx: 1, big: 'CÂY KEM' },
+    tea: { wx: 1, good: 1, big: 'TRÀ ĐÁ + NÓN' }, puffer: { wx: 1, big: 'ÁO PHAO' }, hotpot: { wx: 1, big: 'LẨU CAY' },
+    sweater: { wx: 1, good: 1, big: 'ÁO LEN' }, shorts: { wx: 1, big: 'QUẦN ĐÙI' },
   },
-  BUFFS: { fast: ['Ném nhanh', 1], triple: ['Ném 3 hướng', 1], speed: ['Chạy nhanh', 1], jam: ['Chạy chậm', 0], sick: ['Cảm lạnh', 0], sun: ['Say nắng', 0], cold: ['Lạnh cóng', 0] },
+  BUFFS: { speed: ['Chạy nhanh', 1], jam: ['Chạy chậm', 0], broken: ['Xe hư', 0], sick: ['Cảm lạnh', 0], sun: ['Say nắng', 0], cold: ['Lạnh cóng', 0] },
   // Power boards: both sides share a color, the player has to do the sums.
   POWER: {
-    add: k => ({ add: k, i: ['🍬', '🍌', '🍞', '🥟', '🍜', '🍗', '🍲', '🍱'][k - 1], big: `+${k} LỰC`, e: ['', 'Viên kẹo', 'Trái chuối', 'Ổ bánh mì', 'Bánh bao', 'Tô phở', 'Đùi gà', 'Nồi lẩu', 'Cơm mẹ nấu'][k], n: 'No bụng, ném khỏe!' }),
-    mul: { mul: 2, i: '💪', big: 'LỰC x2', e: 'Lon tăng lực', n: 'Uống xong thấy cả tương lai!' },
-    next: { next: 1, i: '☕', big: 'BẢNG SAU x2', e: 'Bảng cam kế tính 2 lần', n: 'Cà phê ngấm từ từ...' },
-    cash: { cash: 8, i: '💵', big: '+8k TIỀN', e: 'Không tăng lực', n: 'Có tiền, nhưng tay vẫn yếu.' },
+    add: k => ({ add: k, big: `+${k} 😀`, n: 'No bụng, húc khỏe!' }),
+    mul: { mul: 2, big: 'x2 😀', n: 'Uống xong thấy cả tương lai!' },
+    next: { next: 1, big: 'BẢNG SAU x2', n: 'Cà phê ngấm từ từ...' },
+    cash: { cash: 8, big: '+8k 💵', n: 'Có tiền, nhưng người vẫn yếu.' },
   },
   WALLS: {
     buffalo: { n: 'Đàn trâu', win: 'Bòoo. Đường này của tụi tui.', bye: 'Đàn trâu về ruộng hết!' },
-    tin: { n: 'Đoàn xe tôn', win: 'Ném nữa đi em, tôn dày lắm.', bye: 'Đoàn xe tôn dạt vô lề!' },
+    tin: { n: 'Đoàn xe tôn', win: 'Húc nữa đi em, tôn dày lắm.', bye: 'Đoàn xe tôn dạt vô lề!' },
     barrier: { n: 'Rào công trình', win: 'Công trình này tới 2045 mới xong.', bye: 'Công trình nghiệm thu gấp!' },
   },
   WEATHER: {
@@ -70,21 +78,16 @@ window.DATA = {
     heat: { n: 'nắng gắt', right: 'tea', wrong: ['puffer', 'hotpot'], wear: 'Heat', ill: 'sun', say: 'Nắng 42 độ! Chọn đồ cho hợp nha.', ok: 'Mát rượi! Hàng cũng mát, +2k', bad: 'Say nắng rồi, nhìn đâu cũng thấy bug!', moan: ['Nóng quá... quay quay...', 'Ủa sao có hai con đường?', 'Mình tan chảy rồi...'] },
     cold: { n: 'trở lạnh', right: 'sweater', wrong: ['shorts', 'icecream', 'shades'], wear: 'Cold', ill: 'cold', say: 'Gió mùa về! Chọn đồ cho hợp nha.', ok: 'Ấm như có người yêu, +2k', bad: 'Lạnh cóng tay, vặn ga không nổi!', moan: ['Cầm... cập... cầm... cập...', 'Răng đánh nhịp luôn rồi!', 'Lạnh hơn tin nhắn của HR...'] },
   },
-  WEAPONS: {
-    dep: { n: 'Dép lào', dmg: 1, rate: 1, img: 'dep', size: .15 },
-    kb: { n: 'Bàn phím cơ', dmg: 2.4, rate: .8, img: 'kb', size: .24 },
-    cv: { n: 'Rải CV', dmg: .8, rate: .95, img: 'cv', size: .13, spread: 1 },
-    horn: { n: 'Còi ing ỏi', dmg: 1.1, rate: .6, img: null, size: .3, pierce: 1 },
-  },
+  // hp = how many throws you must dodge before it gives up
   BOSSES: {
-    bossHR: { n: 'Robot Tuyển Dụng', hp: 32, dw: .95, shots: ['10 năm KN', 'Sửa ống nước', 'Sửa điều hòa', 'Fullstack', 'Lương 0đ', 'Chịu áp lực'], say: 'Em có biết sửa ống nước không?', bye: 'Bên chị sẽ liên hệ lại sau!' },
-    bossRent: { n: 'Bà Sáu Chủ Trọ', hp: 37, dw: .95, shots: ['Tiền điện', 'Tiền nước', 'Tiền rác', 'Tiền wifi', 'Tiền thở'], say: 'Tiền trọ đâu con?!', bye: 'Thôi cô cho khất tới thứ Sáu!' },
-    bossRoller: { n: 'Xe Lu Thi Công', hp: 42, dw: 1.0, shots: ['Ổ gà', 'Ổ voi', 'Bụi', 'Đá dăm', 'Đào tiếp'], say: 'Cuối năm rồi, đào đường thôi!', bye: 'Hết ngân sách, rút!' },
+    bossHR: { n: 'Robot Tuyển Dụng', hp: 6, dw: .95, shots: ['10 năm KN', 'Sửa ống nước', 'Sửa điều hòa', 'Fullstack', 'Lương 0đ', 'Chịu áp lực'], say: 'Em có biết sửa ống nước không?', bye: 'Bên chị sẽ liên hệ lại sau!' },
+    bossRent: { n: 'Bà Sáu Chủ Trọ', hp: 7, dw: .95, shots: ['Tiền điện', 'Tiền nước', 'Tiền rác', 'Tiền wifi', 'Tiền thở'], say: 'Tiền trọ đâu con?!', bye: 'Thôi cô cho khất tới thứ Sáu!' },
+    bossRoller: { n: 'Xe Lu Thi Công', hp: 8, dw: 1.0, shots: ['Ổ gà', 'Ổ voi', 'Bụi', 'Đá dăm', 'Đào tiếp'], say: 'Cuối năm rồi, đào đường thôi!', bye: 'Hết ngân sách, rút!' },
   },
   UP: {
-    box: { n: 'Vitamin tổng hợp', d: 'Thêm 1 nấc sức khỏe', price: [70, 140], max: 2 },
-    dmg: { n: 'Tập gym', d: 'Xuất phát thêm 1 lực ném', price: [80, 160], max: 2 },
-    rate: { n: 'Tay nhanh hơn não', d: 'Ném nhanh hơn 15%', price: [40, 80, 130, 190], max: 4 },
+    box: { i: '💊', n: 'Vitamin', d: 'Thêm sức khỏe', price: [40, 80], max: 2 },
+    dmg: { i: '💪', n: 'Tập gym', d: '+1 😀 lúc đầu', price: [50, 90], max: 2 },
+    hat: { i: '⛑️', n: 'Mũ xịn', d: 'Đỡ 1 cú va', price: [60], max: 1 },
   },
   MAIL: [
     ['Công ty Siêu Khởi Nghiệp', 'Cảm ơn em đã ứng tuyển. Bên anh trả lương bằng niềm vui và cổ phần của niềm vui. Em cân nhắc nhé!'],
