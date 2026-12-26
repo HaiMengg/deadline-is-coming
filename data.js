@@ -8,7 +8,7 @@ window.DATA = {
   // gap: road units between obstacles (6.3 a second). ease: deadline compared with riding flat out.
   LEVELS: [
     { name: 'Đơn đầu đời', tip: 'Đường thẳng, vắng xe. Vật cản có số nhỏ hơn hoặc bằng số của bạn thì húc, lớn hơn thì né.', cust: 'curl', note: 'Đường vô nhà cô thẳng băng, vắng xe. Cứ từ từ mà chạy nghe con!', start: 9, len: 230, lights: [], turns: 0, pay: 60, need: 0.6, red: .25, gap: 24, bots: 0, ease: 1.25, kinds: ['chicken', 'dog', 'stools', 'barrier'], weather: 'day' },
-    { name: 'Qua khúc cua', tip: 'Mỗi người chỉ giúp một lần. Để dành đúng người cho đúng việc!', crew: ['curl', 'tank', 'non', 'gym'], jobs: ['cart', 'buffalo', 'barrier'], hidden: 1, others: ['mask', 'curl'], cust: 'gamer', note: 'Qua một khúc cua là tới. Thấy bảng x2 SPEED thì lấy nha anh, kẻo dính đèn đỏ!', start: 11, len: 340, lights: [104], turns: 1, pay: 70, need: 0.64, red: .3, gap: 23, bots: .2, ease: .85, over: 1, crate: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'barrier'], weather: 'day' },
+    { name: 'Qua khúc cua', tip: 'Mỗi người chỉ giúp một lần. Để dành đúng người cho đúng việc!', crew: ['curl', 'tank', 'non', 'gym'], hidden: 1, cust: 'gamer', note: 'Qua một khúc cua là tới. Thấy bảng x2 SPEED thì lấy, kẻo dính đèn đỏ!', start: 11, len: 340, lights: [104], turns: 1, pay: 70, need: 0.64, red: .3, gap: 23, bots: .2, ease: .92, over: 1, crate: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'barrier'], weather: 'day' },
     { name: 'Trời đổ mưa', tip: 'Dự báo có mưa. Chọn đúng đồ kẻo cảm lạnh, chạy chậm.', cust: 'gym', note: 'Chiều nay có mưa đó. Nhớ mặc áo mưa nha em, cảm lạnh là teo cơ!', start: 17, len: 330, lights: [262], turns: 2, pay: 80, need: 0.68, red: .35, gap: 22, bots: .2, ease: 1, over: 1, crate: 1, gate: 1, wx: 'rain', debt: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'barrier', 'tin'], weather: 'dusk' },
     { name: 'Kim xăng chạm đáy', tip: 'Xe gần hết xăng. Bỏ lỡ bảng đổ xăng là dắt bộ!', cust: 'non', note: 'Nhà bà hơi xa, nhớ đổ xăng nghe con. Đừng dắt bộ như đứa hôm qua.', start: 14, len: 400, lights: [128, 318], turns: 3, pay: 90, need: 0.72, red: .4, gap: 21, bots: .2, ease: .97, over: 1, crate: 1, gate: 1, low: 1, debt: 1, kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'aunties', 'barrier', 'tin', 'buffalo'], weather: 'day' },
     { name: 'Robot Tuyển Dụng', tip: 'Cuối đường có Robot Tuyển Dụng. Né hết giấy nó ném là nó nản!', cust: 'tank', note: 'Đầu hẻm có con robot tuyển dụng. Né hết giấy nó ném là nó nản à!', start: 19, len: 400, lights: [128, 326], turns: 4, pay: 110, need: 0.75, red: .45, gap: 20, bots: .22, ease: 1, over: 1, crate: 1, gate: 1, boss: 'bossHR', kinds: ['chicken', 'dog', 'stools', 'uncle', 'cart', 'ninja', 'balloon', 'aunties', 'barrier', 'tin', 'buffalo'], weather: 'night' },
@@ -30,25 +30,37 @@ window.DATA = {
   SHOPS: ['Trà sữa Trân Châu Lậu', 'Bún bò Dì Ghẻ', 'Cơm tấm Sà Bì', 'Hoa tươi Héo Tình', 'Tạp hóa Cô Hai', 'Gà rán Chạy Bộ', 'Nhà sách Mọt', 'Phở Không Bò', 'Chè Bốn Mùa Mưa'],
   ITEMS: ['Trà sữa (6 cốc)', 'Bún bò không bún', 'Cơm tấm thêm bì', 'Lẵng hoa xin lỗi vợ', 'Thùng mì tôm', 'Gà rán size mẹ', 'Sách “Học code 24 giờ”', 'Phở nhiều hành', 'Chè thập cẩm'],
   STREETS: ['Hẻm 404', 'Đường Lắng', 'Ngõ Cụt', 'Phố Hàng Hẹn', 'Đường Ổ Gà', 'Phố Kẹt Xe', 'Đường Deadline', 'Ngõ Gió Lùa'],
-  // Levels with `hidden` never show who ordered: the player works it out from this profile when three people wait at the end.
-  // Clues point at the look without naming it. short = the reminder at the finish. `others` in the level = the two wrong people.
+  // Levels with `hidden` never show who ordered: a random customer each time. The player reads this profile before the ride,
+  // then looks at the three people at the end and works out who it is. Keep it vague: each line alone should fit two or three
+  // people, only all three together fit one. Never name a visible detail, and use "mình" so the way of speaking gives nothing away.
   PROFILE: {
-    gamer: { nick: 'Khách giấu tên', rows: [['Giờ hay đặt', '3 giờ sáng, đêm nào cũng vậy'], ['Dặn shipper', 'Kêu lớn lên nha anh, em không nghe chuông cửa đâu'], ['Đánh giá gần nhất', '“Giao chậm 5 phút, em thua luôn một trận!”']], short: ['Thức tới 3 giờ sáng', 'Không nghe chuông cửa', 'Rất ghét thua'] },
+    gamer: [['Thói quen', 'Mặt trời mọc mới chịu đi ngủ'], ['Shipper trước kể', '“Kêu hoài không nghe, phải vẫy tay mới thấy.”'], ['Tự giới thiệu', 'Ngồi một chỗ cả ngày mà vẫn mệt']],
+    curl: [['Thói quen', 'Có tiệc là chuẩn bị từ sáng sớm'], ['Shipper trước kể', '“Ra nhận đồ mà cứ né gió.”'], ['Tự giới thiệu', 'Càng nhiều màu càng vui']],
+    mask: [['Thói quen', 'Đồ ăn mua về không phải để ăn'], ['Shipper trước kể', '“Hỏi gì cũng chỉ ừ hử, mặt không đổi.”'], ['Tự giới thiệu', 'Mỗi tối đều dành thời gian cho bản thân']],
+    tank: [['Thói quen', 'Ở nhà là phải thoải mái, có khách cũng vậy'], ['Shipper trước kể', '“Trời nắng chang chang, nhìn là thấy chói.”'], ['Tự giới thiệu', 'Càng nhiều màu càng vui']],
+    gym: [['Thói quen', 'Ngày nào cũng đúng một lịch, lễ Tết cũng vậy'], ['Shipper trước kể', '“Thùng nước hai người khiêng, khách xách một tay.”'], ['Tự giới thiệu', 'Mồ hôi là bạn']],
+    non: [['Thói quen', 'Thức dậy trước cả gà'], ['Shipper trước kể', '“Chưa kịp chào đã bị hỏi ăn cơm chưa.”'], ['Tự giới thiệu', 'Ra đường là phải che chắn cẩn thận']],
   },
   // Levels with `crew` have jobs on the road instead of heart boards: tap a person to send them. Each one helps once per ride.
   CREW: {
-    curl: { n: 'Cô Ba', skill: 'Tám chuyện' },
-    tank: { n: 'Chú Tám', skill: 'Sửa xe' },
-    non: { n: 'Bà Năm', skill: 'Lùa trâu' },
-    gym: { n: 'Anh Gym', skill: 'Việc nặng' },
+    curl: { n: 'Cô Ba', skill: 'Nói to, nói dai' },
+    tank: { n: 'Chú Tám', skill: 'Rành máy móc' },
+    non: { n: 'Bà Năm', skill: 'Dịu với thú' },
+    gym: { n: 'Anh Gym', skill: 'Khỏe như trâu' },
   },
-  // One job = one roadblock. ok = who can really do it; say = what each person says once they get there.
+  // One job = one roadblock. Every ride draws four: one made for each person (ok[0]); anyone else in ok can do it too, but is needed elsewhere.
+  // twist = looks like another job but needs someone else, so read it first. img = drawing from art.js. say = what each person says once there.
   JOBS: {
-    cart: { n: 'Xe bánh mì chết máy', ok: ['tank', 'gym'], say: { tank: 'Bugi dơ thôi con, chú lau cái là nổ!', gym: 'Để anh đẩy! Xong, anh về tập tiếp nha.', non: 'Xe này không ăn cỏ hả con?', curl: 'Sẵn đây cho cô ổ bánh mì nhiều pa tê!' } },
-    buffalo: { n: 'Đàn trâu chặn đường', ok: ['non', 'gym'], say: { non: 'Hò dô ta! Về ruộng nghe mấy đứa!', gym: 'Vật tay với trâu, dễ ẹc! Anh về nha.', tank: 'Trâu này đời mấy, chạy xăng hay dầu?', curl: 'Trâu ơi, nghe cô kể chuyện xóm này nè...' } },
-    barrier: { n: 'Rào công trình', ok: ['gym'], say: { gym: 'Nhấc cái rào này coi như khởi động!', tank: 'Rào này đâu có máy cho chú sửa...', non: 'Bà già rồi, sao khiêng nổi con ơi!', curl: 'Để cô hỏi chừng nào họ làm xong đường.' } },
+    cart: { img: 'cart', n: 'Xe bánh mì chết máy', ok: ['tank', 'gym'], say: { tank: 'Bugi dơ thôi con, chú lau cái là nổ!', gym: 'Để anh đẩy! Xong, anh về tập tiếp nha.', non: 'Xe này không ăn cỏ hả con?', curl: 'Sẵn đây cho cô ổ bánh mì nhiều pa tê!' } },
+    cartHole: { img: 'cart', twist: 1, n: 'Xe bánh mì lọt ổ gà', ok: ['gym'], say: { gym: 'Một, hai, lên! Nhẹ như tạ khởi động!', tank: 'Máy còn tốt mà con, chú sửa gì giờ?', non: 'Bà vỗ vỗ mà nó không chịu lên...', curl: 'Cô la nó nãy giờ mà nó có lên đâu!' } },
+    buffalo: { img: 'buffalo', n: 'Đàn trâu đứng lì', ok: ['non', 'gym'], say: { non: 'Hò ơi... Về ruộng nghe mấy đứa!', gym: 'Vật tay với trâu, dễ ẹc! Anh về nha.', tank: 'Trâu này đời mấy, chạy xăng hay dầu?', curl: 'Cô nói nãy giờ mà nó nhai cỏ tỉnh bơ!' } },
+    buffaloZ: { img: 'buffalo', twist: 1, zzz: 1, n: 'Đàn trâu ngủ say', ok: ['curl'], say: { curl: 'DẬY! DẬY! TRƯA TRỜI TRƯA TRẬT RỒI!', non: 'Tụi nó ngủ ngon quá, bà không nỡ kêu...', gym: 'Ngủ say nặng gấp đôi, anh đẩy không nổi!', tank: 'Chú tìm hoài không thấy nút khởi động.' } },
+    barrier: { img: 'barrier', n: 'Rào công trình nặng', ok: ['gym'], say: { gym: 'Nhấc cái rào này coi như khởi động!', tank: 'Rào này đâu có máy cho chú sửa...', non: 'Bà già rồi, sao khiêng nổi con ơi!', curl: 'Cô hỏi rồi, tới 2045 họ mới xong.' } },
+    barrierE: { img: 'barrier', twist: 1, n: 'Rào điện kẹt mô-tơ', ok: ['tank'], say: { tank: 'Chạm dây thôi. Đó, nó mở rồi kìa!', gym: 'Ui da! Có điện! Anh không đụng nữa đâu!', non: 'Bà không rành đồ điện đâu con.', curl: 'Cô la mà nó cứ kêu è è lại cô!' } },
+    aunties: { img: 'aunties', n: 'Hội nhảy giành đường', ok: ['curl'], say: { curl: 'Mấy bà ơi, vô đây tui kể chuyện này!', gym: 'Ủa... mấy cô kéo anh vô nhảy luôn rồi!', tank: 'Chú sửa cái loa, giờ nó còn to hơn...', non: 'Nhạc vui quá, bà nhảy một bài đã!' } },
+    dog: { img: 'dog', twist: 1, n: 'Chó dữ đang ngủ', ok: ['non'], say: { non: 'Suỵt... ngoan, qua đây bà cho cục xương.', curl: 'DẬY ĐI... Ối, nó dậy thiệt! Nó rượt cô!', gym: 'Anh... anh sợ chó từ nhỏ...', tank: 'Con này không có dây sạc hả?' } },
   },
-  JOB: { see: 44, slow: .75, stuck: 9, bonus: 2, pay: 3 }, // see = how far ahead a job shows up, slow = riding speed until someone is sent, stuck = minutes lost with the wrong person, bonus = minutes gained with the right one
+  JOB: { see: 44, slow: .75, stuck: 10, bonus: 2, pay: 3 }, // see = how far ahead a job shows up, slow = riding speed until someone is sent, stuck = minutes lost with the wrong person, bonus = minutes gained with the right one
   // req = [lowest, highest] strength number it can carry, half-width on the road (road runs -1..1), drawn width, own forward speed
   KINDS: {
     bot: { req: [1, 1], w: 0.14, dw: 0.38, v: -1.2, coin: 1, say: ['Tôi viết code miễn phí!', 'Bạn đã bị tối ưu hóa.', 'Tôi không cần ăn trưa.'], bye: ['Lỗi 404!', 'Mất mạng rồi...', 'Hết token!'] },
