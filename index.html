@@ -32,9 +32,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3,.d{font-family:"Baloo 2",system-ui,sans-serif;font-
 #phone{background:var(--paper)}
 #ph{background:var(--or);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 18px 0}
 #ph .r{display:flex;justify-content:space-between;align-items:center}
-#ph .d{font-size:24px}#pnow{font:800 22px "Baloo 2"}#pnow small{font:600 13px "Be Vietnam Pro",sans-serif}
-#rent{margin:8px 0 6px;font-size:14px;font-weight:600}
-.bar{height:8px;border-radius:4px;background:rgba(0,0,0,.22);overflow:hidden}.bar i{display:block;height:100%;background:#fff;border-radius:4px}
+#ph .d{font-size:24px}#pnow{font:800 22px "Baloo 2"}
 #tabs{display:flex;margin-top:8px}#tabs button{flex:1;min-height:46px;font-weight:700;border-bottom:4px solid transparent;opacity:.85}#tabs button.on{border-color:#fff;opacity:1}
 #feed{flex:1;overflow-y:auto;padding:14px 14px calc(20px + env(safe-area-inset-bottom));display:grid;gap:12px;align-content:start}
 .card{background:#fff;border-radius:16px;padding:14px}
@@ -58,7 +56,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3,.d{font-family:"Baloo 2",system-ui,sans-serif;font-
 .uc button{width:100%;min-height:44px;margin-top:6px;border-radius:22px;background:#7fe61c;color:#173a05;font:800 18px "Baloo 2"}.uc button:disabled{background:#c9ccd2;color:#4b505b;cursor:default}
 #home.first #hmoney,#home.first #ups,#home.first #lv,#home.first #tale,#home.first #pay{visibility:hidden}#home.first #ups{height:60px;overflow:hidden}
 #back{min-width:44px;min-height:44px;margin-left:-12px;display:grid;place-items:center}#back svg{width:26px}#ph .l{display:flex;align-items:center}
-#omap{width:100%;height:auto;border-radius:12px;display:block;margin:4px 0 12px}.tip{background:#fff1de;border-radius:10px;padding:8px 11px;margin:12px 0;font-weight:600}
+#omap{width:100%;height:auto;border-radius:12px;display:block;margin:4px 0 12px}.tip small{display:block;color:#8a4a12;font-size:12px;font-weight:700}.tip{background:#fff1de;border-radius:10px;padding:8px 11px;margin:12px 0;font-weight:600}
 .st{white-space:nowrap}.st i{font-style:normal;font-size:14px;color:#cfcabf}.st i.on{color:#f0a500}.big{text-align:center}.big .st i{font-size:38px;line-height:1}
 
 #ride{background:#8fc7ee;touch-action:none}#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
@@ -94,7 +92,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3,.d{font-family:"Baloo 2",system-ui,sans-serif;font-
 <div id="app">
   <section id="story" class="scr"><header><div id="dots"></div><button id="skip">Bỏ qua</button></header><div id="pic"></div><p id="cap" aria-live="polite"></p><button class="btn" id="next">Tiếp</button></section>
   <section id="phone" class="scr">
-    <div id="ph"><div class="r"><span class="l"><button id="back" aria-label="Về màn hình chính"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button><span class="d">Giao Lẹ</span></span><span id="pnow"></span></div><p id="rent"></p><div class="bar"><i id="rentBar"></i></div>
+    <div id="ph"><div class="r"><span class="l"><button id="back" aria-label="Về màn hình chính"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button><span class="d">Giao Lẹ</span></span><span id="pnow"></span></div>
       <div id="tabs"><button data-t="new">Đơn hàng</button><button data-t="mail">Hộp thư</button></div></div>
     <div id="feed"></div>
   </section>

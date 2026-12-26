@@ -61,7 +61,7 @@
   }
   function makeLevel(n) { // one order per level, always the same road so a retry can be planned
     const lv = D.LEVELS[n - 1], id = 'level' + n, r = rng(id), k = Math.floor(r() * D.ITEMS.length);
-    return { ...lv, id, n, item: D.ITEMS[k], shop: D.SHOPS[k], from: `Số ${1 + Math.floor(r() * 90)} ${pick(r, D.STREETS)}`, to: `Số ${1 + Math.floor(r() * 90)} ${pick(r, D.STREETS)}`, note: pick(r, D.NOTES),
+    return { ...lv, id, n, item: D.ITEMS[k], shop: D.SHOPS[k], from: `Số ${1 + Math.floor(r() * 90)} ${pick(r, D.STREETS)}`, to: `Số ${1 + Math.floor(r() * 90)} ${pick(r, D.STREETS)}`,
       time: Math.ceil((lv.len / V * lv.ease + 2.5 + (lv.boss ? 11 : 0) + lv.lights.length * 3) / 5) * 5, route: route(r, lv.turns) };
   }
   const custOf = o => A.CUST.find(c => c.id === o.cust);
@@ -81,17 +81,14 @@
   }
   function phone(t, n) { // the delivery app: only this level's order and the mailbox
     tab = t || tab; R = null; show('phone'); hideSheet(); sel = Math.min(n || sel || save.level, save.level, LAST);
-    const left = LAST - save.level + 1;
-    $('pnow').innerHTML = `<small>Bây giờ</small> ${clock(D.LEVELS[sel - 1], 0)}`; // the hour this order comes in
-    $('rent').textContent = save.rent ? 'Tiền trọ đã đóng đủ!' : `Đóng trọ ${cash(save.money)}/${D.RENT} · ${left > 0 ? `còn ${left} ngày` : 'tới hạn rồi!'}`;
-    $('rentBar').style.width = (save.rent ? 100 : clamp(save.money / D.RENT * 100, 0, 100)) + '%';
+    $('pnow').textContent = clock(D.LEVELS[sel - 1], 0); // the hour this order comes in
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
     const f = $('feed'); f.scrollTop = 0;
     if (tab === 'new') {
       const o = makeLevel(sel), again = sel < save.level;
-      f.innerHTML = `<article class="card"><div class="oh"><div class="who"><i style="background-image:url(&quot;${A.url(A.src['c_' + o.cust]).replace(/'/g, '%27')}&quot;)"></i><div><span class="fine">Người đặt</span><b>${custOf(o).n}</b></div></div><span class="pay">${cash(again ? o.pay / 2 : o.pay)}</span></div><h3>${o.item}</h3><p class="q">“${o.note}”</p>
+      f.innerHTML = `<article class="card"><div class="oh"><div class="who"><i style="background-image:url(&quot;${A.url(A.src['c_' + o.cust]).replace(/'/g, '%27')}&quot;)"></i><div><span class="fine">Người đặt</span><b>${custOf(o).n}</b></div></div><span class="pay">${cash(again ? o.pay / 2 : o.pay)}</span></div><h3>${o.item}</h3>
         <canvas id="omap" width="640" height="400"></canvas><p class="pt"><b>${o.shop}</b><span>${o.from}</span></p><p class="pt to"><b>Giao tới</b><span>${o.to}</span></p>
-        <p class="tip">${o.tip}</p><div class="ft"><span class="fine">${meters(o.len)} m · ${o.turns ? o.turns + ' khúc cua' : 'đường thẳng'}<br>Giao trước ${clock(o, o.time)}</span><button class="btn" data-go="${sel}">Nhận đơn</button></div></article>`;
+        <p class="tip"><small>Ghi chú của khách</small>“${o.note}”</p><div class="ft"><span class="fine">Giao trước ${clock(o, o.time)}</span><button class="btn" data-go="${sel}">Nhận đơn</button></div></article>`;
       drawMap(f.querySelector('canvas'), o, 0);
     } else f.innerHTML = save.level > 1 ? D.MAIL.slice(0, save.level - 1).reverse().map(m => `<article class="card"><h3>${m[0]}</h3><p>${m[1]}</p></article>`).join('') : '<p class="card">Chưa có ai trả lời CV. Qua level 1 rồi quay lại xem nhé.</p>';
   }
@@ -108,7 +105,8 @@
   // ---------- map ----------
   function along(rt, t) { let d = clamp(t, 0, 1) * rt.tot; for (let i = 0; i < rt.seg.length; i++) { if (d <= rt.seg[i] || i === rt.seg.length - 1) { const f = Math.min(1, d / rt.seg[i]), a = rt.P[i], b = rt.P[i + 1]; return { x: lerp(a[0], b[0], f), y: lerp(a[1], b[1], f), a: Math.atan2(b[1] - a[1], b[0] - a[0]), i }; } d -= rt.seg[i]; } }
   function drawMap(c, o, t, zoom = 1) {
-    const g = c.getContext('2d'), W = c.width, H = c.height, S = Math.max(W, H) * zoom, me = along(o.route, t), k = S / 184;
+    const g = c.getContext('2d'), W = c.width, H = c.height, S = zoom > 1 ? Math.max(W, H) * zoom : Math.min(W, H / .8), // the whole route fits when not zoomed in
+       me = along(o.route, t), k = S / 184;
     const ox = zoom > 1 ? W / 2 - me.x * S : (W - S) / 2, oy = zoom > 1 ? H / 2 - me.y * S : (H - S) / 2;
     const X = p => ox + p[0] * S, Y = p => oy + p[1] * S, r = rng(o.id);
     g.fillStyle = '#e9dfc8'; g.fillRect(0, 0, W, H); g.lineCap = g.lineJoin = 'round';
