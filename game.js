@@ -234,7 +234,9 @@
     } else if (type === 'chill') {
       for (let s = 24; s < len - 20; s += 36) { const req = 1 + Math.floor(r() * 4); put(s, kindFor(r, o, req), req, r() * 1.2 - .6); }
       ev.push({ s: at + len * .55, t: 'crate' });
-    } else { let x = r() < .5 ? -1 : 1; const J = D.ROADS.alley.job[d ? 1 : 0]; ev.push({ s: at + J, t: 'job', thin: 1, k: [o.alley[i]] }); for (let s = 22; s < len - 8; s += 11) if (s < J - 12 || s > J + 7) { put(s, pick(r, ['dog', 'stools', 'uncle']), 6 + Math.floor(r() * 2), x * .3); if (r() < .75) x = -x; } }
+    } else { let x = r() < .5 ? -1 : 1; const J = D.ROADS.alley.job[d ? 1 : 0]; ev.push({ s: at + J, t: 'job', thin: 1, k: [o.alley[i]] }); const dodge = (s, x) => put(s, pick(r, ['dog', 'stools', 'uncle']), 6 + Math.floor(r() * 2), x * .3), T = R.turns.filter(q => q.r < RAD && q.s > at && q.s < at + J);
+      T.slice(1).forEach((q, n) => dodge((T[n].s + arc(T[n]) + q.s) / 2 - at, r() < .7 ? -q.dir : q.dir)); // between two corners, mostly on the side that is wrong for the next one anyway
+      dodge(J - 14, x); if (len - J > 14) dodge(J + 8, -x); }
     return ev;
   }
   function plan(o) {
@@ -289,7 +291,7 @@
   const thin = s => { let w = 1; for (const [a, b] of R.slim) w = Math.min(w, lerp(1, THIN, clamp(Math.min(s - a, b - s) / 4, 0, 1))); return w; }; // an alley is this much of a road
   function spot(s) { const l = R.line, n = l.H.length - 1, u = s / l.dt; if (u <= 0) return [0, s, 0]; if (u >= n) { const h = l.H[n], d = s - n * l.dt; return [l.X[n] + Math.sin(h) * d, l.Z[n] + Math.cos(h) * d, h]; } const i = Math.floor(u), f = u - i; return [lerp(l.X[i], l.X[i + 1], f), lerp(l.Z[i], l.Z[i + 1], f), lerp(l.H[i], l.H[i + 1], f)]; }
   function newRide(o, p) {
-    R = { o: { ...o }, ...p, clk: 0, nar: 0, road: null, dist: 0, scroll: 0, t: 0, x: 0, tx: 0, shield: save.up.hat, buff: {}, pow: HP(o) + save.up.box, used: {}, span: {}, did: [], right: 0, stuck: 0, path: [], fuel: o.low ? o.len * o.low / TANK : 1, sky: o.weather, flash: 0, wear: '', cough: 0, extra: 0, dx: 0, ents: [], fx: [], bubbles: [], coins: 0, slow: 0, inv: 0, shake: 0, boss: null, end: null, state: 'ride', bend: 0, overAt: 0, hits: 0, turns: [], winds: [], slim: [], xs: [] };
+    R = { o: { ...o }, ...p, clk: 0, nar: 0, scrape: 0, flow: 0, road: null, dist: 0, scroll: 0, t: 0, x: 0, tx: 0, shield: save.up.hat, buff: {}, pow: HP(o) + save.up.box, used: {}, span: {}, did: [], right: 0, stuck: 0, path: [], fuel: o.low ? o.len * o.low / TANK : 1, sky: o.weather, flash: 0, wear: '', cough: 0, extra: 0, dx: 0, ents: [], fx: [], bubbles: [], coins: 0, slow: 0, inv: 0, shake: 0, boss: null, end: null, state: 'ride', bend: 0, overAt: 0, hits: 0, turns: [], winds: [], slim: [], xs: [] };
     if (!o.map && p.ev.length) R.turns = corners(R.o, p.ev); shape();
   }
   function idle() { newRide(makeLevel(sel), { ev: [], pz: null }); R.state = 'home'; } // the bike cruising behind the home screen
@@ -439,7 +441,7 @@
     shape();
     if (q.type !== 'short') { R.did.push(R.o.jobs[e.i * 2]); allDone(); } // that job is on a road not taken
     R.ev.push(...roadside(R.o, e.i, q.type, at, q.len, d), ...stretch(R.o, e.i + 1, end)); if (!e.i) R.ev.push({ s: end + COMMON[1], t: 'junc', i: 1 });
-    hint(shut ? 'Hẻm còn khóa! Đi đường xanh.' : w.n, 2); beep(520, .2, 'triangle', .06, 900);
+    hint(shut ? 'Hẻm còn khóa! Đi đường xanh.' : w.tip || w.n, 2); beep(520, .2, 'triangle', .06, 900);
   }
   function onWay() { // keep the rider on the slope, and let them off at the end
     const e = R.way, k = rise(e, R.dist);
@@ -485,8 +487,8 @@
   function aimX(v) { const busy = R.ents.filter(e => e.t === 'over' && e.z < 6).map(e => e.x); let x = v.aim ? clamp(R.x, -.74, .74) : v.x; if (busy.some(b => Math.abs(b - x) < .55)) x = busy[0] > 0 ? -.6 : .6; return x; }
 
   function update(dt) {
-    R.t += dt; R.inv -= dt; R.slow -= dt; R.shake -= dt;
-    const o = R.o, held = !!R.boss; let calm = R.asked && mystery(o) ? .5 : 1, sp = V * (R.asked && mystery(o) ? .5 : 1) * (R.way ? D.WAY.fast : 1) * (R.slow > 0 ? .4 : 1) * (R.buff.half ? .5 : R.buff.boost ? 1.9 : R.buff.speed ? 1.35 : 1) * (R.buff.jam || R.buff.broken ? .7 : 1) * (R.fuel > 0 ? 1 : .55) * (R.buff.sick || R.buff.sun || R.buff.cold ? .62 : 1);
+    R.t += dt; R.scrape -= dt; R.flow -= dt; R.inv -= dt; R.slow -= dt; R.shake -= dt;
+    const o = R.o, held = !!R.boss; let calm = R.asked && mystery(o) ? .5 : 1, sp = V * (R.asked && mystery(o) ? .5 : 1) * (R.way ? D.WAY.fast : 1) * (R.nar > .5 ? D.ROADS.alley.fast : 1) * (R.scrape > 0 ? D.ROADS.alley.scrape[0] : R.flow > 0 ? D.ROADS.alley.clean[0] : 1) * (R.slow > 0 ? .4 : 1) * (R.buff.half ? .5 : R.buff.boost ? 1.9 : R.buff.speed ? 1.35 : 1) * (R.buff.jam || R.buff.broken ? .7 : 1) * (R.fuel > 0 ? 1 : .55) * (R.buff.sick || R.buff.sun || R.buff.cold ? .62 : 1);
     // a light starts counting when it is close: riding normally just misses the green, the speed pad makes it
     const lamp = R.ents.find(e => e.t === 'light' && e.z > 1);
     if (lamp && lamp.z < 44) {
@@ -510,15 +512,20 @@
     R.dx += (clamp(vx * .09, -.22, .22) - R.dx) * Math.min(1, dt * 10);
     // road bends as a turn comes up
     const fork3 = o.map ? Math.min(...[...R.ents, ...R.ev].filter(q => q.t === 'junc' && !q.past).map(q => q.s), 1e9) : 1e9; R.junc = fork3 - R.dist; // nothing beyond an open choice is known yet
-    const nt = R.turns.find(q => q.s + arc(q) > R.dist), now = inTurn(R.dist);
+    const nt = R.turns.find(q => q.s + arc(q) > R.dist), now = inTurn(R.dist), tight = now && now.r < RAD ? now : null;
     if (R.road && R.dist > R.road.end) R.road = null;
     const slim = !!R.road && R.road.type === 'alley'; R.nar = (1 - thin(R.dist)) / (1 - THIN);
     const dTurn = nt ? nt.s - R.dist : 1e9;
     const wind = steer(R.dist) * D.ROADS.alley.bend; R.wind = wind;
     R.bend += ((now ? now.dir : wind) - R.bend) * Math.min(1, dt * 5);
     // corners push the rider outward; never while a board is close enough to be choosing
-    if (Math.abs(R.bend) > .25 && !held && !R.ents.some(e => (e.t === 'gate' || e.t === 'pow' || e.t === 'end' || e.t === 'fork' || e.t === 'junc' || e.t === 'row') && e.z > 0 && e.z < 26) && !R.way) { const d = -R.bend * dt * (slim ? D.ROADS.alley.push : .3); R.tx = clamp(R.tx + d, -.86, .86); if (drag) drag.t += d; }
+    if (Math.abs(R.bend) > .25 && !held && !R.ents.some(e => (e.t === 'gate' || e.t === 'pow' || e.t === 'end' || e.t === 'fork' || e.t === 'junc' || e.t === 'row') && e.z > 0 && e.z < 26) && !R.way) { const d = -R.bend * dt * (tight ? D.ROADS.alley.skid : slim ? D.ROADS.alley.push : .3); R.tx = clamp(R.tx + d, -.86, .86); if (drag) drag.t += d; }
     if (R.nar > .02) { const m = lerp(.86, .46, R.nar); R.tx = clamp(R.tx, -m, m); R.x = clamp(R.x, -m, m); }
+    if (tight && !tight.done) { // a square corner in the alley: the inside is quick, the outer wall slows down
+      const out = -tight.dir * R.x, u = (R.dist - tight.s) / arc(tight), A = D.ROADS.alley;
+      if (u > .3 && out > .41) { tight.done = 1; R.flow = 0; R.scrape = A.scrape[1]; R.shake = reduce ? 0 : .2; pop('Quẹt tường!', R.x, 0, '#ffb3a8', .95); beep(190, .25, 'sawtooth', .05, 80); }
+      else if (u > .85) { tight.done = 1; if (out < .05) { R.scrape = 0; R.flow = A.clean[1]; pop('Cua đẹp!', R.x, 0, '#b8ffcb', .95); beep(620, .14, 'triangle', .05, 1100); } }
+    }
     R.next = nt ? { dir: nt.dir, d: Math.max(0, dTurn) } : null;
     // at most two obstacles ahead: the next one shows up once an earlier one is behind
     const solid = { e: 1, hole: 1, crate: 1, wall: 1, horde: 1 }, ahead = () => new Set(R.ents.filter(e => !e.dead && (solid[e.t] ? e.z > -.5 : e.t === 'over' && e.z > -1 && e.z < 22)).map(e => e.gid || e)).size;
